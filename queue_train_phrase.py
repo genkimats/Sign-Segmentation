@@ -1299,50 +1299,34 @@ FUSION_OPTIONAL = [{**a, "force_selection_metric": None} for a in fusion_optiona
 # Twentieth batch (2026-11-18): modality-imbalance methods, 12 arms + 3 single-stream reruns at 1 seed (press Enter
 # at the seed prompt), SAME machine as 373-375. First, once: python balance_study/smoke_test.py
 # ------------------------------------------------------------------------------
-# UZH SPLIT RE-RUN (2026-11-25). dataset_splits.json was rebuilt on the 3.0.0-uzh-document split
-# (Zhang et al., 2023) with the filtering of Moryossef et al. (2023), keeping our hand/face filter
-# (make_uzh_split.py): train 288 docs / 505 videos, val 6 / 9, test 9 / 14. Every run compared in the
-# thesis is retrained on it (old-split runs are not comparable). Descriptions start with "UZH:".
+# LEAK-FIX RE-RUN (2026-11-29). dataset_splits.json: 1244581_B (was in train AND val) removed from train,
+# duplicate 1244581_A dropped -> 498 / 14 / 17 videos. Every run compared in the thesis is retrained,
+# same recipes as before (50 fps). Descriptions start with "FIX:" (old runs saw a val video in training).
 #   CORE      selection table + main comparison + face analysis reference
 #   CONTROLS  midterm questions: size-matched BiLSTM, no branch MLPs
-#   OPTIONAL  published-number check (their recipe, E1s / E2s) and the cue comparison
+#   OPTIONAL  cue comparison (feature-engineering answer) -- queue after CORE + CONTROLS
 # ------------------------------------------------------------------------------
-# 25 fps (2026-11-25), as Moryossef et al. (2023): every input stream is subsampled [::2] per window
-# (src/dataset.py); training labels use downsample_labels (a B anywhere in a 2-frame group is kept, so no
-# phrase start is lost); evaluation repeats each output twice and scores against the RAW 50 fps labels,
-# so metrics, saved predictions and the decoders are unchanged. window_size stays in raw frames:
-# 512 raw = 256 model steps = 10.24 s, the same seconds as before. Arms that already set a factor (the
-# 2023 recipe) already use 2.
-UZH_DOWNSAMPLE = 2
+def _fix(arms):
+    return [{**a, "description": "FIX: " + a["description"]} for a in arms]
 
 
-def _uzh(arms):
-    # set AFTER the arm: _RECIPE_MINE sets temporal_downsample_factor = 1 explicitly
-    return [{**a, "temporal_downsample_factor": UZH_DOWNSAMPLE,
-             "description": "UZH 25fps: " + a["description"]} for a in arms]
-
-
-UZH_CORE = _uzh([
+FIX_CORE = _fix([
     {**_MS_BODY_ONLY, "description": "MS Body"},
     {**_MS_CUE_STUDY, "description": "MS Body + HaMeR"},
     {**_MS_BEST, "description": "MS Body + HaMeR + Face(compact) (proposed)"},
-    {**EARLY_FUSION_MECHANISM_STUDY[1], "description": EARLY_FUSION_MECHANISM_STUDY[1]["description"]},
-    {**BASELINE_2023_STUDY[2], "description": BASELINE_2023_STUDY[2]["description"]},
+    EARLY_FUSION_MECHANISM_STUDY[1],
+    BASELINE_2023_STUDY[2],
 ])
-UZH_CONTROLS = _uzh(SIZE_BRANCH_STUDY)
-UZH_OPTIONAL = _uzh([
-    {**BASELINE_2023_STUDY[0], "description": BASELINE_2023_STUDY[0]["description"]},   # vs published numbers
-    {**BASELINE_2023_STUDY[1], "description": BASELINE_2023_STUDY[1]["description"]},   # face-hurts check
-    CUE_STUDY[0], CUE_STUDY[3], CUE_STUDY[6],                                          # cues only / face cues / + cues
-])
+FIX_CONTROLS = _fix(SIZE_BRANCH_STUDY)
+FIX_OPTIONAL = _fix([CUE_STUDY[0], CUE_STUDY[3], CUE_STUDY[6]])   # cues only / face cues / + cues
 
 # EXPERIMENTS_TO_RUN = IMBALANCE_STUDY
 # Twenty-first batch (2026-11-24): size-matched BiLSTM + no-branch ablation, 3 arms x 3 seeds = 9 runs (enter "all"),
 # SAME machine as 373-375.
-# EXPERIMENTS_TO_RUN = SIZE_BRANCH_STUDY   # old split -- superseded by UZH_CONTROLS
-# Twenty-second batch (2026-11-25): everything on the UZH split, at 25 fps. 8 arms x 3 seeds = 24 runs (enter "all").
-# Add UZH_OPTIONAL (5 arms, 15 runs) when these are done; the 2023-recipe runs need full-video batches.
-EXPERIMENTS_TO_RUN = UZH_CONTROLS
+# EXPERIMENTS_TO_RUN = SIZE_BRANCH_STUDY   # superseded: trained before the leak fix
+# Twenty-second batch (2026-11-29): leak-fixed split. 8 arms x 3 seeds = 24 runs (enter "all").
+# Then FIX_OPTIONAL (3 arms, 9 runs).
+EXPERIMENTS_TO_RUN = FIX_CORE + FIX_CONTROLS
 # EXPERIMENTS_TO_RUN = [{**_MS_BEST, "force_selection_metric": None,
 #                        "description": "MS best: Body + HaMeR + Face(compact), no count loss"}]   # metric asked at training
 # then, after extracting the clean features: EXPERIMENTS_TO_RUN = TEMPO_STUDY_A2_CLEAN  (3 seeds: "all")
