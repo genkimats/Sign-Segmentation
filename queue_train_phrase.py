@@ -1301,32 +1301,47 @@ FUSION_OPTIONAL = [{**a, "force_selection_metric": None} for a in fusion_optiona
 # ------------------------------------------------------------------------------
 # LEAK-FIX RE-RUN (2026-11-29). dataset_splits.json: 1244581_B (was in train AND val) removed from train,
 # duplicate 1244581_A dropped -> 498 / 14 / 17 videos. Every run compared in the thesis is retrained,
-# same recipes as before (50 fps). Descriptions start with "FIX:" (old runs saw a val video in training).
+# same recipes as before (50 fps); face from the head-crop extraction (v3). Descriptions start with "FIX:" (old runs saw a val video in training).
 #   CORE      selection table + main comparison + face analysis reference
 #   CONTROLS  midterm questions: size-matched BiLSTM, no branch MLPs
 #   OPTIONAL  cue comparison (feature-engineering answer) -- queue after CORE + CONTROLS
 # ------------------------------------------------------------------------------
+# Face re-extracted on a head crop (extract_face_keypoints_crop.py -> face_keypoints_normalized_v3): the old
+# full-frame extraction missed the face in >90% of frames in 122 of 498 training videos. All FIX arms point
+# to v3 (ignored by arms without a face stream).
+FACE_DIR_V3 = "processed_data/face_keypoints_normalized_v3"
+
+
 def _fix(arms):
-    return [{**a, "description": "FIX: " + a["description"]} for a in arms]
+    return [{**a, "face_dir": FACE_DIR_V3, "description": "FIX: " + a["description"]} for a in arms]
 
 
-FIX_CORE = _fix([
+# no face stream: can train now
+FIX_NOFACE = _fix([
     {**_MS_BODY_ONLY, "description": "MS Body"},
     {**_MS_CUE_STUDY, "description": "MS Body + HaMeR"},
+    BASELINE_2023_STUDY[2],
+    SIZE_BRANCH_STUDY[0],                                   # SZ-MS
+])
+# face stream: queue ONLY after face_keypoints_normalized_v3 exists (the loader would silently skip
+# every video without a v3 face file)
+FIX_FACE = _fix([
     {**_MS_BEST, "description": "MS Body + HaMeR + Face(compact) (proposed)"},
     EARLY_FUSION_MECHANISM_STUDY[1],
-    BASELINE_2023_STUDY[2],
+    SIZE_BRANCH_STUDY[1],                                   # SZ-EF
+    SIZE_BRANCH_STUDY[2],                                   # NB
 ])
-FIX_CONTROLS = _fix(SIZE_BRANCH_STUDY)
 FIX_OPTIONAL = _fix([CUE_STUDY[0], CUE_STUDY[3], CUE_STUDY[6]])   # cues only / face cues / + cues
+# (cue features were computed from the old face file: re-extract them from the crop face first)
 
 # EXPERIMENTS_TO_RUN = IMBALANCE_STUDY
 # Twenty-first batch (2026-11-24): size-matched BiLSTM + no-branch ablation, 3 arms x 3 seeds = 9 runs (enter "all"),
 # SAME machine as 373-375.
 # EXPERIMENTS_TO_RUN = SIZE_BRANCH_STUDY   # superseded: trained before the leak fix
-# Twenty-second batch (2026-11-29): leak-fixed split. 8 arms x 3 seeds = 24 runs (enter "all").
-# Then FIX_OPTIONAL (3 arms, 9 runs).
-EXPERIMENTS_TO_RUN = FIX_CORE + FIX_CONTROLS
+# Twenty-second batch (2026-11-29): leak-fixed split, arms WITHOUT a face stream. 4 arms x 3 seeds = 12 runs.
+EXPERIMENTS_TO_RUN = FIX_NOFACE
+# Twenty-third batch, after the crop face is extracted, normalized (v3) and renamed: 4 arms x 3 seeds = 12 runs.
+# EXPERIMENTS_TO_RUN = FIX_FACE
 # EXPERIMENTS_TO_RUN = [{**_MS_BEST, "force_selection_metric": None,
 #                        "description": "MS best: Body + HaMeR + Face(compact), no count loss"}]   # metric asked at training
 # then, after extracting the clean features: EXPERIMENTS_TO_RUN = TEMPO_STUDY_A2_CLEAN  (3 seeds: "all")
