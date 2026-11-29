@@ -1338,10 +1338,9 @@ FIX_OPTIONAL = _fix([CUE_STUDY[0], CUE_STUDY[3], CUE_STUDY[6]])   # cues only / 
 # Twenty-first batch (2026-11-24): size-matched BiLSTM + no-branch ablation, 3 arms x 3 seeds = 9 runs (enter "all"),
 # SAME machine as 373-375.
 # EXPERIMENTS_TO_RUN = SIZE_BRANCH_STUDY   # superseded: trained before the leak fix
-# Twenty-second batch (2026-11-29): leak-fixed split, arms WITHOUT a face stream. 4 arms x 3 seeds = 12 runs.
-EXPERIMENTS_TO_RUN = FIX_NOFACE
-# Twenty-third batch, after the crop face is extracted, normalized (v3) and renamed: 4 arms x 3 seeds = 12 runs.
-# EXPERIMENTS_TO_RUN = FIX_FACE
+# Twenty-second batch (2026-11-29): final split (leak fixed + 31 videos re-included by
+# include_removed_videos.py: 529 / 14 / 17), face v3 (head crop). 8 arms x 3 seeds = 24 runs (enter "all").
+EXPERIMENTS_TO_RUN = FIX_NOFACE + FIX_FACE
 # EXPERIMENTS_TO_RUN = [{**_MS_BEST, "force_selection_metric": None,
 #                        "description": "MS best: Body + HaMeR + Face(compact), no count loss"}]   # metric asked at training
 # then, after extracting the clean features: EXPERIMENTS_TO_RUN = TEMPO_STUDY_A2_CLEAN  (3 seeds: "all")
