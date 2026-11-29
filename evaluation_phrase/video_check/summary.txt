@@ -1,0 +1,637 @@
+Video check: 622 videos (528 in dataset_splits.json); fresh detection stride 2 (MediaPipe hands + face on the raw video)
+
+  videos in split, % frames no hand (fresh)                median   0.6  95th pct   8.6  max  50.4
+  videos in split, % frames < 2 hands (fresh)              median  14.6  95th pct  47.3  max  85.9
+  videos in split, % frames no face (fresh)                median  22.9  95th pct 100.0  max 100.0
+  videos in split, % frames no hand (saved HaMeR)          median   0.2  95th pct   8.4  max  44.2
+  videos in split, % frames no hand (Holistic keypoints)   median   0.4  95th pct  10.8  max  63.4
+
+Loader verdict (proposed model: body + HaMeR + face):
+  in split      loaded: 528
+  not in split  loaded: 7, missing_face: 30, missing_label: 57
+
+video                          split noHand <2hand noFace  HaMeR kpHand svFace  files missing | loader | phrase | removed in
+1176340_A                      -        0.0    1.3  100.0    0.0    0.0  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1176340_B                      train    1.1   17.2   99.9    0.5    0.4   99.9  - | loaded | ok | -
+1176407_A                      train    0.3    6.3  100.0    0.1    0.2  100.0  - | loaded | ok | -
+1176407_B                      train    0.7   36.9   99.9    0.3    0.2   99.9  - | loaded | ok | -
+1176566_A                      train    0.7   12.9   99.4    0.2    0.6   99.4  - | loaded | ok | -
+1176566_B                      train    0.1    3.6   99.7    0.0    0.1   99.7  - | loaded | ok | -
+1176624_A                      train    9.1   38.4   99.9    9.0    8.0   99.9  - | loaded | ok | -
+1176624_B                      train    0.2   16.9   99.7    0.0    0.1   99.6  - | loaded | ok | -
+1176846_A                      train    0.6   10.7   99.9    0.2    0.3  100.0  - | loaded | ok | -
+1176846_B                      train    0.5   41.4  100.0    0.2    0.4  100.0  - | loaded | ok | -
+1177002_A                      train    0.2   15.4   99.6    0.1    0.2   99.6  - | loaded | ok | -
+1177002_B                      train    0.0    2.7   99.4    0.0    0.1   99.4  - | loaded | ok | -
+1177054_A                      train    0.4   15.6   99.3    0.2    0.1   99.4  - | loaded | ok | -
+1177054_B                      train    0.1    3.4   99.7    0.0    0.1   99.7  - | loaded | ok | -
+1177266_A                      -        0.5   94.2  100.0    0.3    0.1  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1177266_B                      -        5.7   18.9  100.0    3.1    2.9  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1177275_A                      train    1.9   26.2   99.7    1.6    1.7   99.9  - | loaded | ok | -
+1177275_B                      -        0.1    3.2  100.0    0.0    0.1  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1177278_A                      train    4.5   24.8  100.0    4.4    7.0   77.4  - | loaded | ok | -
+1177278_B                      -        0.2   41.2  100.0    0.0    0.2  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1177292_A                      train    3.2   59.5  100.0    3.0    3.2  100.0  - | loaded | ok | -
+1177292_B                      train    0.3    5.9  100.0    0.0    0.1  100.0  - | loaded | ok | -
+1177436_A                      train    0.7   38.0   99.8    0.2    0.3   99.7  - | loaded | ok | -
+1177436_B                      train    2.1   28.0  100.0    1.5    1.5  100.0  - | loaded | ok | -
+1177640_A                      train    1.2   21.3   99.8    0.3    0.3   99.8  - | loaded | ok | -
+1177640_B                      -       20.0   89.7   99.9   23.8   58.9  100.0  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1177697_A                      train    0.2   19.9   99.9    0.0    0.0   99.8  - | loaded | ok | -
+1177697_B                      train    0.1    5.6  100.0    0.0    0.2   99.9  - | loaded | ok | -
+1177702_A                      train    0.8   25.8   99.7    0.3    0.9   99.5  - | loaded | ok | -
+1177702_B                      train    0.2   13.4  100.0    0.0    0.1  100.0  - | loaded | ok | -
+1177704-14384449-14403422_A    train    0.6   10.6   99.5    0.2    0.3   99.5  - | loaded | ok | -
+1177704-14384449-14403422_B    -       50.3   99.8  100.0   49.8   87.8  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1177860_A                      train    1.3   14.3   99.8    0.3    1.5   99.8  - | loaded | ok | -
+1177860_B                      train    0.2    4.1   96.8    0.1    0.4   96.1  - | loaded | ok | -
+1177918_A                      -        1.1   13.2   99.7    0.3    0.4   99.7  - | loaded | ok | f8cdcdf 2026-08-15 trained
+1177918_B                      -        0.8    5.6   99.1    0.4    0.3   98.9  - | loaded | ok | f8cdcdf 2026-08-15 trained
+1178133_A                      train    0.6   16.9   99.7    0.1    0.2   99.7  - | loaded | ok | -
+1178133_B                      train    0.2    7.5   99.9    0.0    0.1   99.9  - | loaded | ok | -
+1178147_A                      train    6.0   19.7   99.8    5.7    5.9   99.8  - | loaded | ok | -
+1178147_B                      train    0.2   42.7  100.0    0.1    0.2  100.0  - | loaded | ok | -
+1178347_A                      train    1.0   26.6   96.6    0.5    0.3   96.6  - | loaded | ok | -
+1178347_B                      train    0.6   25.9   99.8    0.3    0.2   99.9  - | loaded | ok | -
+1178364_A                      train    1.9   21.9   99.8    0.6    0.4   99.7  - | loaded | ok | -
+1178364_B                      train    0.6   47.8  100.0    0.8    0.2  100.0  - | loaded | ok | -
+1178754_A                      -        0.2    2.4  100.0    0.0    0.0  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1178754_B                      -        0.4    3.1  100.0    0.0    0.0  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1178761_A                      train    0.1    9.6  100.0    0.0    0.0  100.0  - | loaded | ok | -
+1178761_B                      -        0.0    2.3  100.0    0.0    0.0  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1178763_A                      train    0.0    4.6   99.8    0.0    0.7   99.8  - | loaded | ok | -
+1178763_B                      -        0.4    8.3  100.0    0.0    0.2  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1178768_A                      train    0.2    2.8   99.5    0.1    0.1   99.5  - | loaded | ok | -
+1178768_B                      -        0.1    3.6  100.0    0.0    0.1  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1178939_A                      train    0.5   19.9   99.8    0.2    0.3   99.8  - | loaded | ok | -
+1178939_B                      train    0.4   33.3   99.7    0.2    0.1   99.8  - | loaded | ok | -
+1179212_A                      train    0.2   56.5  100.0    0.1    0.3  100.0  - | loaded | ok | -
+1179212_B                      -       17.8   42.9  100.0   17.8   20.8  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1179224_A                      test     1.8   20.4   97.4    1.5    2.3   97.4  - | loaded | ok | -
+1179224_B                      test     1.3   19.4  100.0    0.7    0.8  100.0  - | loaded | ok | -
+1179389_A                      train    0.1    3.0   99.9    0.0    0.0   99.9  - | loaded | ok | -
+1179389_B                      train    6.9   23.4   99.9    4.8    5.5   99.9  - | loaded | ok | -
+1179390-14072944-14151525_A    train    0.1   13.1   99.6    0.0    0.0   99.6  - | loaded | ok | -
+1179390-14072944-14151525_B    train    0.8   10.2   99.9    0.4    0.4   99.9  - | loaded | ok | -
+1179856_A                      -        0.2    8.6  100.0    0.0    0.0  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1179856_B                      -        0.7   28.3  100.0    0.4    0.2  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1179864_A                      train    0.8    9.5   99.9    0.2    0.1   99.9  - | loaded | ok | -
+1179864_B                      -        0.6   33.8  100.0    0.6    0.7  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1179868_A                      test     0.1   18.9   46.7    0.0    0.0   46.7  - | loaded | ok | -
+1179868_B                      test     1.3   23.1   98.0    0.5    0.4   98.0  - | loaded | ok | -
+1180022_A                      test     1.2    8.3   83.8    0.4    0.6   83.8  - | loaded | ok | -
+1180022_B                      -        0.0   23.6   99.9    0.0    0.0   99.9  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1180023_A                      train    0.0    8.0  100.0    0.0    0.0   36.1  - | loaded | ok | -
+1180023_B                      -        0.0   92.3  100.0    0.0    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1180024_A                      train    0.5    7.2   72.5    0.1    0.1   66.5  - | loaded | ok | -
+1180024_B                      -       39.6   75.1  100.0   48.4   18.4  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1180025_A                      train    0.4   11.7   94.5    0.0    0.2   79.8  - | loaded | ok | -
+1180025_B                      -        9.4   63.9  100.0   11.0   43.6  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1180026_A                      train    0.5   13.8   65.5    0.0    0.3   65.4  - | loaded | ok | -
+1180026_B                      -       94.1   99.5  100.0   93.8    7.2  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1180027_A                      train    0.2    7.8   23.1    0.0    0.0   22.7  - | loaded | ok | -
+1180027_B                      -       86.8  100.0  100.0   87.5   42.8  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1180092_A                      train    0.0    8.3   73.2    0.0    0.0   72.7  - | loaded | ok | -
+1180092_B                      train    1.3   20.4  100.0    0.7    0.5   99.9  - | loaded | ok | -
+1180097_A                      train   25.6   40.7   47.2   25.5   25.0   34.9  - | loaded | ok | -
+1180097_B                      train    2.9   24.8   99.1    2.2    1.9   97.6  - | loaded | ok | -
+1180254_A                      train    0.6   16.1    6.4    0.4    0.6    5.5  - | loaded | ok | -
+1180254_B                      train    0.7   30.5  100.0    0.6    1.2  100.0  - | loaded | ok | -
+1180318_A                      train    1.9   52.2   99.7    0.8    0.5   99.9  - | loaded | ok | -
+1180318_B                      -        0.8   13.1  100.0    0.5    0.0  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1180339-16161232-16363818_A    train    0.3   15.9   11.2    0.2    0.8   13.9  - | loaded | ok | -
+1180339-16161232-16363818_B    train    3.5   15.7   78.2    3.3    4.8   73.9  - | loaded | ok | -
+1180539_A                      -        0.1    6.4  100.0    0.1    0.1  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1180539_B                      -        0.4    8.6  100.0    0.1    0.2  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1180546_A                      train    0.9    7.9  100.0    0.4    0.4  100.0  - | loaded | ok | -
+1180546_B                      -        0.8   38.2  100.0    0.1    0.4  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1180556_A                      train    0.5    6.8   40.6    0.1    0.1   25.3  - | loaded | ok | -
+1180556_B                      train    0.2   15.6   24.6    0.1    0.3   28.7  - | loaded | ok | -
+1180558-16032848-16050511_A    train    2.4   19.2   99.9    0.6    0.9   99.9  - | loaded | ok | -
+1180558-16032848-16050511_B    -        0.0   53.0  100.0    0.0    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1180724_A                      train    0.2    5.7   33.8    0.0    0.1   31.3  - | loaded | ok | -
+1180724_B                      train    0.7   10.0  100.0    0.3    0.5  100.0  - | loaded | ok | -
+1181011_A                      -        0.8   16.3  100.0    0.3    0.3  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1181011_B                      -        0.3   17.2  100.0    0.2    0.3  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1181027_A                      train    0.4   32.7   91.5    0.2    0.4   91.0  - | loaded | ok | -
+1181027_B                      train    0.6   24.2  100.0    0.2    0.4  100.0  - | loaded | ok | -
+1181159_A                      train    0.3    6.9   27.6    0.1    0.2   24.7  - | loaded | ok | -
+1181159_B                      train    0.3    7.2   41.1    0.1    0.7   25.7  - | loaded | ok | -
+1181240-15572825-16003603_A    train    0.6    7.3   99.9    0.1    0.3   86.4  - | loaded | ok | -
+1181240-15572825-16003603_B    -        0.0   56.9    0.5    0.0    0.0    0.5  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1181397_A                      train    3.8   34.2   61.2    3.8   18.1   56.2  - | loaded | ok | -
+1181397_B                      train    2.2   17.6   21.0    1.0    4.5   21.4  - | loaded | ok | -
+1181455_A                      train    0.6    4.9   35.1    0.3    0.4   40.9  - | loaded | ok | -
+1181455_B                      train    0.8   17.9   29.8    0.2    1.3   32.9  - | loaded | ok | -
+1181602_A                      train    0.2    3.5   51.8    0.1    0.0   19.0  - | loaded | ok | -
+1181602_B                      train    0.1    4.8   18.5    0.0    0.1   15.0  - | loaded | ok | -
+1181838_A                      train    0.8    9.5   85.0    0.3    0.8   81.2  - | loaded | ok | -
+1181838_B                      train    4.0    5.0    1.8    3.9    4.0    1.7  - | loaded | ok | -
+1182062_A                      train    0.5    9.3   62.5    0.7    1.6   56.6  - | loaded | ok | -
+1182062_B                      train    1.4   14.6   38.3    0.6    0.7   27.5  - | loaded | ok | -
+1182135_A                      train    0.0    5.1  100.0    0.0    0.0  100.0  - | loaded | ok | -
+1182135_B                      train    0.9   32.3   45.1    0.2    0.2   44.7  - | loaded | ok | -
+1182343_A                      train    0.3   20.7  100.0    0.2    0.3  100.0  - | loaded | ok | -
+1182343_B                      train    0.8    8.4   56.3    0.4    0.7   41.2  - | loaded | ok | -
+1182517_A                      train    0.6   16.1   99.6    0.2    0.3   99.5  - | loaded | ok | -
+1182517_B                      train    1.3   12.9   99.3    0.5    0.5   97.3  - | loaded | ok | -
+1182801_A                      train    0.6   22.5   59.8    0.5    1.7   50.8  - | loaded | ok | -
+1182801_B                      train    0.1    7.2    0.4    0.0    0.1    0.4  - | loaded | ok | -
+1183035_A                      train    1.5   16.4   45.9    0.3    0.9   29.0  - | loaded | ok | -
+1183035_B                      train    0.1   34.0   67.2    0.1    0.4   67.2  - | loaded | ok | -
+1183203_A                      train    0.6   21.6   87.9    0.4    0.5   84.7  - | loaded | ok | -
+1183203_B                      train    0.8   16.3   84.4    0.5    0.7   78.3  - | loaded | ok | -
+1183426_A                      train    0.2    3.2  100.0    0.0    0.0   99.9  - | loaded | ok | -
+1183426_B                      train    0.8    9.8    7.6    0.3    0.3    5.8  - | loaded | ok | -
+1183703_A                      train    0.1    1.7  100.0    0.0    0.0  100.0  - | loaded | ok | -
+1183703_B                      train    0.3   10.9   23.5    0.3    0.2   22.9  - | loaded | ok | -
+1183720-17021701-17054739_A    train    0.4    9.5  100.0    0.2    0.3  100.0  - | loaded | ok | -
+1183720-17021701-17054739_B    -        0.0   58.6   62.3    0.0    0.0   62.3  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1183846_A                      train    0.4   48.2   99.9    0.1    0.1   99.9  - | loaded | ok | -
+1183846_B                      train    0.6    9.3   99.8    0.4    0.4   99.8  - | loaded | ok | -
+1183917_A                      train   24.0   85.9  100.0   17.4    0.9  100.0  - | loaded | ok | -
+1183917_B                      train    0.9   13.3   99.9    0.4    0.4   99.8  - | loaded | ok | -
+1184089_A                      train    2.8   30.2   86.2    2.5    4.1   86.2  - | loaded | ok | -
+1184089_B                      train    1.4   25.0  100.0    1.2    1.4  100.0  - | loaded | ok | -
+1184145_A                      train   13.4   40.9   95.8   12.3   14.8   96.0  - | loaded | ok | -
+1184145_B                      train    0.3   16.5  100.0    0.1    0.5  100.0  - | loaded | ok | -
+1184164_A                      train    2.4   27.0   97.2    1.4    1.6   98.7  - | loaded | ok | -
+1184164_B                      -        1.3   81.1  100.0    1.1    1.4  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1184367_A                      train    0.4   12.4   25.9    0.2    0.3   24.2  - | loaded | ok | -
+1184367_B                      train    0.6   10.7  100.0    0.2    0.3  100.0  - | loaded | ok | -
+1184536_A                      train    0.7   20.3   38.7    0.5    0.2   30.9  - | loaded | ok | -
+1184536_B                      train    4.6   29.8   56.5    3.6    1.2   51.9  - | loaded | ok | -
+1184749_A                      train    0.6   11.2  100.0    0.2    0.7   96.5  - | loaded | ok | -
+1184749_B                      -        0.0   11.1  100.0    0.0    0.0  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1187152_A                      train    0.3    4.8   90.1    0.0    0.1   83.6  - | loaded | ok | -
+1187152_B                      -        0.2   14.1  100.0    0.1    0.1  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1187154_A                      -        0.0    1.5  100.0    0.0    0.0   99.9  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1187154_B                      test     1.1   13.7  100.0    0.3    0.3   99.9  - | loaded | ok | -
+1187218_A                      train    0.1    3.8   10.8    0.0    0.0    5.1  - | loaded | ok | -
+1187218_B                      -        0.0   55.0  100.0    0.0    0.1  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1200689_A                      train    0.3    6.5    3.1    0.1    0.2    3.1  - | loaded | ok | -
+1200689_B                      train    0.0    1.0   64.1    0.0    0.0   64.1  - | loaded | ok | -
+1200691_A                      train    0.8    8.0   38.1    0.8    0.8   38.1  - | loaded | ok | -
+1200691_B                      train    0.2    5.0    5.1    0.0    0.2    3.6  - | loaded | ok | -
+1204191_A                      train    0.5    7.0   20.3    0.3    0.5   17.9  - | loaded | ok | -
+1204191_B                      train    1.6    8.7   51.1    1.4    1.5   36.5  - | loaded | ok | -
+1204239_A                      train    3.8   35.8   24.1    3.6    4.7   23.7  - | loaded | ok | -
+1204239_B                      train    2.0   18.1   55.1    1.8    2.8   53.7  - | loaded | ok | -
+1204691_A                      train    0.3    4.9   87.0    0.1    0.2   82.6  - | loaded | ok | -
+1204691_B                      train    0.8   15.8   92.2    0.2    0.4   92.8  - | loaded | ok | -
+1204694_A                      train    0.1    2.2  100.0    0.0    0.2  100.0  - | loaded | ok | -
+1204694_B                      train    0.7    9.3   98.0    0.2    0.5   97.3  - | loaded | ok | -
+1204877_A                      train    3.1   30.8   98.7    3.1    5.5   95.6  - | loaded | ok | -
+1204877_B                      train    8.8   28.4   21.0    8.6   15.7   21.0  - | loaded | ok | -
+1204891_A                      -       32.0   80.2   55.9   32.8   18.1   55.8  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1204891_B                      train    0.1    5.5   16.4    0.0    0.1   11.9  - | loaded | ok | -
+1205168_A                      train    0.4   35.4   22.3    0.2    0.2   20.2  - | loaded | ok | -
+1205168_B                      train    6.5   25.9   13.5    6.3    6.8   13.5  - | loaded | ok | -
+1205503_A                      train    0.2    4.5   28.0    0.1    0.4   24.3  - | loaded | ok | -
+1205503_B                      train    0.7   14.4   13.6    0.2    0.6    7.1  - | loaded | ok | -
+1205568_A                      train    2.1   20.4    6.4    1.3    1.6    6.4  - | loaded | ok | -
+1205568_B                      train   44.1   68.7    0.0   44.2   63.4    0.0  - | loaded | ok | -
+1205699_A                      train   50.4   74.0    2.6   44.2   60.0    3.8  - | loaded | ok | -
+1205699_B                      train    7.8   29.4   36.9    7.2   28.3   26.1  - | loaded | ok | -
+1205821_A                      test     4.4   22.5   24.6    3.9    8.2   25.6  - | loaded | ok | -
+1205821_B                      test     0.2    4.2    2.7    0.1    0.1    1.0  - | loaded | ok | -
+1205951_A                      train    0.4   10.4   13.8    0.1    0.4   15.4  - | loaded | ok | -
+1205951_B                      -        0.0    0.0  100.0    0.0    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1206010_A                      train    2.2   31.0   40.5    1.6   11.1   26.6  - | loaded | ok | -
+1206010_B                      train    0.7   36.6    2.4    0.6    1.0    2.1  - | loaded | ok | -
+1206131_A                      train    0.3    7.1   24.2    0.2    0.3   24.2  - | loaded | ok | -
+1206131_B                      train    0.5   16.5    3.4    0.2    0.2    4.4  - | loaded | ok | -
+1206143_A                      train    0.4    6.6   54.7    0.3    0.8   54.8  - | loaded | ok | -
+1206143_B                      train    0.1    8.2    2.7    0.0    0.1    2.2  - | loaded | ok | -
+1206172_A                      train    0.7   16.2   50.9    0.2    0.5   46.9  - | loaded | ok | -
+1206172_B                      -        0.0   58.6    0.0    0.0    0.0    0.0  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1209006_A                      -        0.2    4.2  100.0    0.1    0.1  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1209006_B                      train    0.0   35.6    3.7    0.0    0.0    3.6  - | loaded | ok | -
+1209077_A                      train    0.5   33.0   14.0    0.2    0.4   16.6  - | loaded | ok | -
+1209077_B                      train    0.2    6.5   19.6    0.0    0.1   11.4  - | loaded | ok | -
+1209309-13344230-13420819_A    train    0.1    3.1  100.0    0.0    0.2  100.0  - | loaded | ok | -
+1209309-13344230-13420819_B    train    1.0   13.4   67.3    0.8    1.1   67.3  - | loaded | ok | -
+1209309-13425110-13472919_A    train    0.5    3.5   25.9    0.5    0.5   25.9  - | loaded | ok | -
+1209309-13425110-13472919_B    train    0.2    4.6   85.3    0.0    0.1   85.3  - | loaded | ok | -
+1209495-10594836-11212321_A    train    0.4   34.5   77.4    0.2    0.4   49.0  - | loaded | ok | -
+1209495-10594836-11212321_B    train    0.5    8.6   71.6    0.1    0.1   49.1  - | loaded | ok | -
+1209746_A                      train    0.5    8.6   95.4    0.2    0.1   95.3  - | loaded | ok | -
+1209746_B                      train    0.2   63.0    3.7    0.2    0.2    2.5  - | loaded | ok | -
+1209910_A                      train    2.5   15.3   48.9    2.4    1.7   20.1  - | loaded | ok | -
+1209910_B                      train    1.3   17.0   57.7    0.9    0.8   50.9  - | loaded | ok | -
+1210156-17573900-18041027_B    train    0.8   13.8   99.9    0.2    0.4   99.5  - | loaded | ok | -
+1210206-11564230-11595227_A    train    3.5   46.8    0.0    3.4    2.2    0.0  - | loaded | ok | -
+1210206-11564230-11595227_B    train    0.4    8.6    4.1    0.1    0.1    3.8  - | loaded | ok | -
+1210206-12000807-12040142_A    train    0.1   17.6    0.1    0.0    0.7    0.1  - | loaded | ok | -
+1210206-12000807-12040142_B    train    1.0   14.1    4.2    0.3    0.4    7.7  - | loaded | ok | -
+1210208_A                      train    4.9   20.9    2.1    4.8    6.4    1.8  - | loaded | ok | -
+1210208_B                      train    5.6   18.4   17.8    5.8    9.9   18.1  - | loaded | ok | -
+1210763_A                      train    0.6   10.3   21.4    0.1    0.2   17.9  - | loaded | ok | -
+1210763_B                      train    0.1   25.2    2.0    0.0    0.1    2.4  - | loaded | ok | -
+1210825_A                      train    8.5   33.3   28.9    8.3    8.4   28.6  - | loaded | ok | -
+1210825_B                      train    0.6    7.3    3.4    0.3    0.4    2.8  - | loaded | ok | -
+1210997_A                      train    1.3   15.7   46.9    0.4    0.5   34.7  - | loaded | ok | -
+1210997_B                      train    0.4   15.7    0.7    0.4    0.7    0.7  - | loaded | ok | -
+1211075_A                      train    0.7    6.2   10.9    0.3    0.3    5.2  - | loaded | ok | -
+1211075_B                      train    1.1   53.0  100.0    0.6    0.8   81.8  - | loaded | ok | -
+1211082-13131933-13230433_A    train    1.1    8.9    8.1    0.5    0.3    9.0  - | loaded | ok | -
+1211082-13131933-13230433_B    train    1.4   63.3  100.0    0.9    1.3  100.0  - | loaded | ok | -
+1211283_A                      train    1.3   11.4   50.5    0.6    0.6   60.4  - | loaded | ok | -
+1211283_B                      train    0.2    5.6    2.0    0.0    0.0    2.0  - | loaded | ok | -
+1211515_A                      train    0.2    4.3   15.3    0.1    0.1   15.3  - | loaded | ok | -
+1211515_B                      train    1.0    8.5    3.0    0.6    0.8    2.6  - | loaded | ok | -
+1211531_A                      train    0.2    3.2   32.9    0.1    0.1   32.9  - | loaded | ok | -
+1211531_B                      train    0.7    9.8    9.4    0.3    0.3    8.6  - | loaded | ok | -
+1211752_A                      train    0.1   13.7   90.1    0.0    0.6   88.7  - | loaded | ok | -
+1211752_B                      train    2.8   20.4   19.0    2.2    2.9   16.1  - | loaded | ok | -
+1212176_A                      train    1.1   68.9    6.4    0.9    0.5    6.6  - | loaded | ok | -
+1212176_B                      train    8.6   24.0    1.7    8.5   11.7    2.0  - | loaded | ok | -
+1212218_A                      train    2.4   43.4   11.2    2.1    1.7    8.4  - | loaded | ok | -
+1212218_B                      train    0.4    8.8    4.6    0.2    0.3    3.5  - | loaded | ok | -
+1212402_A                      val      0.0    0.8    0.4    0.0    0.0    0.4  - | loaded | ok | -
+1212402_B                      val      2.0   14.9   12.3    1.3    1.5    9.3  - | loaded | ok | -
+1212416_A                      train    0.2   17.1    1.3    0.1    0.1    0.5  - | loaded | ok | -
+1212416_B                      train    0.7   20.4   18.7    0.3    8.1   17.7  - | loaded | ok | -
+1212611_A                      train    1.7   15.3    5.4    0.8    1.2    5.2  - | loaded | ok | -
+1212611_B                      train    0.0    1.5    8.3    0.0    0.1    8.3  - | loaded | ok | -
+1220195_A                      train    1.2   10.4   98.0    1.0    1.6   98.4  - | loaded | ok | -
+1220195_B                      train    0.3   17.6   87.3    0.2    0.2   89.2  - | loaded | ok | -
+1244581_A                      train    0.2   15.4    9.0    0.1    0.2    8.9  - | loaded | ok | -
+1244581_B                      train    3.9   23.7    0.0    4.9    2.5    0.0  - | loaded | ok | -
+1244742_A                      train    0.0    0.8    0.7    0.0    0.0    0.7  - | loaded | ok | -
+1244742_B                      train    0.9   12.9    4.0    0.2    0.2    3.6  - | loaded | ok | -
+1244796_A                      train    0.2    5.5    5.9    0.1    0.1    3.6  - | loaded | ok | -
+1244796_B                      train   26.5   43.9    0.4   26.2   26.8    0.4  - | loaded | ok | -
+1244978_A                      train   11.8   28.9    1.5   12.7   16.9    1.9  - | loaded | ok | -
+1244978_B                      train    0.1    2.2    0.1    0.0    0.1    0.1  - | loaded | ok | -
+1245154-15360102-15384713_A    train    0.3    3.9    3.0    0.1    0.1    2.9  - | loaded | ok | -
+1245154-15360102-15384713_B    -        0.0    6.4    0.2    0.0    0.3    0.2  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1245356_A                      train   19.1   50.9   23.0   19.3   17.2   21.9  - | loaded | ok | -
+1245356_B                      train    4.1   18.9    1.0    3.6    4.4    0.9  - | loaded | ok | -
+1245390_A                      train    7.5   18.6   16.8    7.3    6.5   16.9  - | loaded | ok | -
+1245390_B                      train   11.5   42.4    1.3   12.0   13.7    1.4  - | loaded | ok | -
+1245462_A                      train    0.5    5.8    0.6    0.3    0.3    1.3  - | loaded | ok | -
+1245462_B                      train    0.3    5.3    0.0    0.1    0.2    0.1  - | loaded | ok | -
+1245595_A                      -        2.0   69.8  100.0    1.9    3.2  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1245595_B                      train    1.4   14.8    9.7    1.1    0.6    5.1  - | loaded | ok | -
+1245597_A                      -        6.1   84.2  100.0    5.3   13.2   95.0  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1245597_B                      train    0.8   10.8    2.5    0.4    0.6    2.5  - | loaded | ok | -
+1245599_A                      -       28.3   97.6  100.0   17.1   33.6  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1245599_B                      train    1.8   13.3    0.9    0.2    0.3    1.7  - | loaded | ok | -
+1245601_A                      -       37.2   94.2  100.0   38.5   86.1  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1245601_B                      train    0.5   12.4    7.1    0.1    0.2    6.9  - | loaded | ok | -
+1245603_A                      -       18.2   22.3   20.2   18.4   19.5   20.2  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1245603_B                      train    1.0   13.3   11.0    0.3    0.5    4.7  - | loaded | ok | -
+1245605_A                      -        0.0    3.6  100.0    0.0    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1245605_B                      train    0.8   14.6    4.4    0.0    0.1    4.4  - | loaded | ok | -
+1245607_A                      -        0.3   31.5  100.0    0.3    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1245607_B                      train    2.3   22.6   21.8    0.6    0.5    3.7  - | loaded | ok | -
+1245820_A                      train    0.4   16.4    8.0    0.2    0.6    5.7  - | loaded | ok | -
+1245820_B                      train    1.0   14.6   14.4    0.4    0.2   12.9  - | loaded | ok | -
+1245887_A                      -        9.1   50.6    3.1    9.3   30.5    2.8  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1245887_B                      -        1.8   13.6    8.7    1.6    1.7    7.7  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1246064_A                      -       14.5   33.0    6.3   13.6   15.6    6.3  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1246064_B                      -        0.4   31.6    6.1    0.1    0.8    5.2  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1246100_A                      train    3.2   42.1    3.6    3.2    6.2    3.6  - | loaded | ok | -
+1246100_B                      train    0.3    6.5    5.2    0.1    0.2    4.5  - | loaded | ok | -
+1246102_A                      train    0.5   10.0    5.3    0.2    0.4    4.4  - | loaded | ok | -
+1246102_B                      train    0.0   11.0    2.6    0.0    0.0    2.6  - | loaded | ok | -
+1246329_A                      train    0.1   21.2    0.0    0.1    2.2    0.0  - | loaded | ok | -
+1246329_B                      train    0.5    9.7    1.7    0.2    0.2    1.6  - | loaded | ok | -
+1246344_A                      train    0.0    1.0    0.1    0.0    0.0    0.1  - | loaded | ok | -
+1246344_B                      train   16.9   25.2    5.9   16.9   21.4    5.3  - | loaded | ok | -
+1246566_A                      train    0.1    5.8    0.4    0.0    0.0    0.4  - | loaded | ok | -
+1246566_B                      train    0.1   75.5    0.3    0.1    3.6    0.5  - | loaded | ok | -
+1246681_A                      train    0.4    6.2    1.1    0.2    0.3    1.1  - | loaded | ok | -
+1246681_B                      train   12.1   45.0    0.4   11.9   16.3    0.4  - | loaded | ok | -
+1246772_A                      train    0.7   10.5    2.6    0.3    0.5    1.4  - | loaded | ok | -
+1246772_B                      train    0.2   18.3    5.4    0.0    0.1    5.3  - | loaded | ok | -
+1247199_A                      train    0.2    3.5   37.3    0.0    0.1   39.3  - | loaded | ok | -
+1247199_B                      train    0.7   30.8   63.8    0.3    0.6   55.0  - | loaded | ok | -
+1247205_A                      train    3.0    8.1   15.2    3.0    3.1   16.9  - | loaded | ok | -
+1247205_B                      train    1.1   23.7   47.0    0.6    1.3   31.5  - | loaded | ok | -
+1247525_A                      train    1.9   24.4    0.2    1.4    0.3    0.2  - | loaded | ok | -
+1247525_B                      train    0.5    8.2    1.9    0.2    0.6    1.3  - | loaded | ok | -
+1247641_A                      val      0.2    9.7    4.9    0.1    0.1    3.3  - | loaded | ok | -
+1247641_B                      val      1.3   14.0    5.5    1.0    1.5    4.1  - | loaded | ok | -
+1247800_A                      train    0.3   79.4    0.1    0.1    5.3    0.7  - | loaded | ok | -
+1247800_B                      train    0.4   10.5   14.3    0.1    0.7    8.8  - | loaded | ok | -
+1247835_A                      train    0.1    2.5    0.0    0.0    0.0    0.1  - | loaded | ok | -
+1247835_B                      train    0.0   32.2   84.9    0.0    0.0   84.9  - | loaded | ok | -
+1247849_A                      train    0.1    2.4    0.1    0.0    0.1    0.1  - | loaded | ok | -
+1247849_B                      train    0.3   10.8   10.8    0.1    1.6   21.7  - | loaded | ok | -
+1248090_A                      train    0.5    9.1    6.7    0.2    0.5    5.6  - | loaded | ok | -
+1248090_B                      train    0.3    3.5    0.6    0.2    0.4    0.5  - | loaded | ok | -
+1248400_A                      train    2.8   19.1    0.5    2.9    2.9    0.4  - | loaded | ok | -
+1248400_B                      train    0.3    9.2   25.4    0.3    0.3   25.3  - | loaded | ok | -
+1248505_A                      train    0.2    9.6   29.9    0.1    0.3   26.5  - | loaded | ok | -
+1248505_B                      train    1.9   21.8   62.8    1.0    1.9   49.3  - | loaded | ok | -
+1248625-15324720-15465943_A    train    1.4   16.5   18.2    0.3    0.4   18.6  - | loaded | ok | -
+1248625-15324720-15465943_B    train    1.2   25.9   18.3    0.7    2.3   18.0  - | loaded | ok | -
+1248699_A                      train    0.3   18.7   44.9    0.1    0.5   30.1  - | loaded | ok | -
+1248699_B                      train    3.6   23.5    4.3    3.4    3.4    3.7  - | loaded | ok | -
+1248862_A                      train    0.2    5.2   52.8    0.1    0.4   47.8  - | loaded | ok | -
+1248862_B                      train    0.9   42.3    1.8    0.9    8.4    1.7  - | loaded | ok | -
+1248941-12070517-12233223_A    train    0.7   15.4   54.7    0.5    0.6   60.0  - | loaded | ok | -
+1248941-12070517-12233223_B    train    0.1   22.2   99.9    0.0    0.1   99.9  - | loaded | ok | -
+1248941-12280641-12344740_A    train    2.5   17.8   57.9    2.3    2.6   56.9  - | loaded | ok | -
+1248941-12280641-12344740_B    train    0.1   14.2   99.0    0.1    0.1   99.0  - | loaded | ok | -
+1249131-10284534-10424015_A    train    0.1   14.6   15.7    0.1    0.0    8.6  - | loaded | ok | -
+1249131-10284534-10424015_B    train    0.2    3.6   70.6    0.1    0.2   73.9  - | loaded | ok | -
+1249280-16043122-16070610_A    train    0.0    1.3    5.5    0.0    0.0    5.4  - | loaded | ok | -
+1249280-16043122-16070610_B    train    0.0    1.1   16.3    0.0    0.0    3.1  - | loaded | ok | -
+1249302_A                      -        0.0   18.7   48.3    0.0    0.0   48.3  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1249302_B                      train    0.3    6.5   57.9    0.1    0.1   49.3  - | loaded | ok | -
+1249376_A                      train    0.6   20.7    6.6    0.0    0.4    6.4  - | loaded | ok | -
+1249376_B                      train    0.1    9.4    0.2    0.0    0.1    0.2  - | loaded | ok | -
+1249542_A                      train    3.7   19.4    0.5    3.7    3.1    0.2  - | loaded | ok | -
+1249542_B                      train    0.4    7.7    1.2    0.2    0.2    0.9  - | loaded | ok | -
+1249620_A                      train    0.8   23.7   32.2    0.4    0.4   21.1  - | loaded | ok | -
+1249620_B                      train    0.5    8.6   66.4    0.1    0.5   63.8  - | loaded | ok | -
+1249741_A                      train    0.5   23.8   92.0    0.3    0.6   83.2  - | loaded | ok | -
+1249741_B                      train    7.9   12.7   91.6    7.1    0.4   87.6  - | loaded | ok | -
+1249951_A                      train    0.3   16.9    5.0    0.1    0.3    4.7  - | loaded | ok | -
+1249951_B                      train    1.0   22.0   24.3    1.1    1.4   14.4  - | loaded | ok | -
+1249965-15581230-16013736_A    train    0.1    4.3  100.0    0.0    0.2  100.0  - | loaded | ok | -
+1249965-15581230-16013736_B    train    0.1    6.9   76.2    0.1    1.1   76.2  - | loaded | ok | -
+1250059_A                      train    0.4   24.1   21.1    0.1    0.2   21.4  - | loaded | ok | -
+1250059_B                      train    0.7   16.5    6.5    0.3    0.5    6.3  - | loaded | ok | -
+1250061-12113327-12180631_A    train    3.1   15.7   51.7    2.8    2.7   48.4  - | loaded | ok | -
+1250061-12113327-12180631_B    train    3.8   18.8    9.1    3.7    6.0    7.7  - | loaded | ok | -
+1250279_A                      train    2.2   16.6    0.2    1.9    2.2    0.2  - | loaded | ok | -
+1250279_B                      train    0.5    7.2   16.5    0.3    0.4   12.2  - | loaded | ok | -
+1250646_A                      train    4.7   37.5   15.0    3.9    5.9   10.9  - | loaded | ok | -
+1250646_B                      train    1.3   15.4    4.4    0.5    0.8    4.5  - | loaded | ok | -
+1250721_A                      train    0.5    8.0   10.5    0.2    0.4    9.5  - | loaded | ok | -
+1250721_B                      train    0.1    2.5   30.4    0.0    0.3    2.7  - | loaded | ok | -
+1250966_A                      train    0.6   18.2   79.2    0.2    0.2   61.2  - | loaded | ok | -
+1250966_B                      train    0.4    4.8   99.9    0.2    0.2   99.9  - | loaded | ok | -
+1250972_A                      train    0.5   14.4   74.5    0.2    0.1   58.0  - | loaded | ok | -
+1250972_B                      train    0.6    6.6  100.0    0.2    0.2  100.0  - | loaded | ok | -
+1251308-15333326-15350303_A    train    0.1    6.2    7.0    0.0    0.0    7.2  - | loaded | ok | -
+1251308-15333326-15350303_B    train    0.5    5.5    8.9    0.1    0.2    7.0  - | loaded | ok | -
+1251334_A                      train    0.2    6.0    4.2    0.1    0.1    2.8  - | loaded | ok | -
+1251334_B                      train    0.4    7.6   16.8    0.2    0.1   10.0  - | loaded | ok | -
+1289462_A                      train    0.4   19.5   11.0    0.2    0.2   11.4  - | loaded | ok | -
+1289462_B                      train    0.1    3.7   24.8    0.0    0.1   21.6  - | loaded | ok | -
+1289623_A                      train    1.1   11.4   12.5    0.2    0.3    9.2  - | loaded | ok | -
+1289623_B                      train    0.2    8.6    6.5    0.3    1.4    6.5  - | loaded | ok | -
+1289793_A                      train    0.3   19.8    0.8    0.1    0.1    0.8  - | loaded | ok | -
+1289793_B                      train    0.3   18.6    2.2    0.2    0.3    2.4  - | loaded | ok | -
+1289827-15544446-15594938_A    train    0.5    7.1    0.2    0.1    0.1    0.2  - | loaded | ok | -
+1289827-15544446-15594938_B    train    0.5   33.8    2.2    0.2    0.3    2.0  - | loaded | ok | -
+1289868_A                      -        0.2    4.7    0.5    0.0    0.3    1.6  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1289868_B                      -        0.0    3.1   10.1    0.0    0.0   10.1  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1289910_A                      -        0.3    5.0    6.2    0.2    0.2    1.4  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1289910_B                      -        0.1    5.9    0.8    0.1    0.0    0.8  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1290121_A                      train    0.2   15.4    4.0    0.1    0.4    4.1  - | loaded | ok | -
+1290121_B                      train    1.6    6.9    3.0    1.6    0.7    3.0  - | loaded | ok | -
+1290126_A                      train    0.3   17.2    3.1    0.2    0.3    2.7  - | loaded | ok | -
+1290126_B                      train    5.7   21.0    7.4    5.9    5.3    6.6  - | loaded | ok | -
+1290359-12323508-12444739_A    train    2.4   24.6    1.9    2.2    4.0    1.6  - | loaded | ok | -
+1290359-12323508-12444739_B    train    0.8   11.7    5.4    0.5    0.5    4.1  - | loaded | ok | -
+1290581_A                      train    6.7   34.3    2.3    6.3    4.1    2.6  - | loaded | ok | -
+1290581_B                      train   16.5   30.7    2.1   16.2   16.8    2.1  - | loaded | ok | -
+1290705-16340909-16360503_A    train    0.3    8.9    5.7    0.0    0.1    4.9  - | loaded | ok | -
+1290705-16340909-16360503_B    train   37.6   38.3   36.7   37.5   37.6   36.7  - | loaded | ok | -
+1290754_A                      train    0.6   12.8    1.6    0.2    0.2    1.3  - | loaded | ok | -
+1290754_B                      train    0.4   11.9    6.5    0.4    6.3    6.9  - | loaded | ok | -
+1290996-15110219-15155045_A    train    0.1   25.6    6.6    0.0    0.1    6.2  - | loaded | ok | -
+1290996-15110219-15155045_B    train    0.2   26.1    1.3    0.1    0.2    1.1  - | loaded | ok | -
+1291164_A                      train   12.9   45.0    3.8   12.4    4.0    3.1  - | loaded | ok | -
+1291164_B                      train    0.6   11.6    5.2    0.5    0.7    4.0  - | loaded | ok | -
+1291243_A                      train    1.9   34.2    8.4    1.9    3.6    6.8  - | loaded | ok | -
+1291243_B                      train    1.5   19.2   50.2    0.8    1.6   39.2  - | loaded | ok | -
+1291572_A                      train    0.8   32.4    3.1    0.3    0.4    3.3  - | loaded | ok | -
+1291572_B                      train    0.6   18.6    3.7    0.1    1.2    3.6  - | loaded | ok | -
+1291636_A                      train    0.1    1.2    1.1    0.0    0.1    1.1  - | loaded | ok | -
+1291636_B                      train    0.8   10.3    2.0    0.3    0.6    2.1  - | loaded | ok | -
+1291638_A                      train    0.2    2.7    0.6    0.0    0.0    0.8  - | loaded | ok | -
+1291638_B                      train    0.3    3.6   12.1    0.2    0.2   12.3  - | loaded | ok | -
+1291892_A                      train    0.4    6.4    2.9    0.3    0.3    2.9  - | loaded | ok | -
+1291892_B                      train    0.4    7.3   21.3    0.3    0.4   21.3  - | loaded | ok | -
+1292086_A                      train    0.1   37.8    0.5    0.0    7.7    1.3  - | loaded | ok | -
+1292086_B                      train    1.3   12.1    0.8    1.0    0.9    1.0  - | loaded | ok | -
+1292125_A                      train    0.2    5.4    2.0    0.0    1.1    2.7  - | loaded | ok | -
+1292125_B                      train    1.7   31.9    2.8    2.7    0.4    2.8  - | loaded | ok | -
+1292458_A                      train   21.2   43.5    4.0   22.2   17.9    3.3  - | loaded | ok | -
+1292458_B                      train    2.6    9.0    2.6    2.8    4.1    2.0  - | loaded | ok | -
+1292545_A                      train    0.8   31.2   67.2    0.7    0.5   23.1  - | loaded | ok | -
+1292545_B                      train    0.9   18.6    5.3    0.5    0.8    5.4  - | loaded | ok | -
+1292768_A                      train    0.6    7.0    0.2    0.4    6.6    0.1  - | loaded | ok | -
+1292768_B                      train    1.8   14.5    1.5    1.6    1.7    1.3  - | loaded | ok | -
+1292770_A                      train    0.7   17.6    0.8    0.3    0.3    0.8  - | loaded | ok | -
+1292770_B                      train    0.5   10.2    0.8    0.4    0.5    0.7  - | loaded | ok | -
+1413230_A                      -        0.0    0.2  100.0    0.0    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1413230_B                      train    0.9    9.3  100.0    0.1    0.0   96.5  - | loaded | ok | -
+1413232_A                      -        0.0    0.0  100.0    0.0    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1413232_B                      train    0.6   14.2   76.1    0.2    0.3   65.2  - | loaded | ok | -
+1413234_A                      -        0.0    0.4  100.0    0.0    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1413234_B                      train    1.2   16.5   80.5    0.2    0.5   78.6  - | loaded | ok | -
+1413236_A                      -        0.0    0.8  100.0    0.0    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1413236_B                      val      0.7   13.5   71.9    0.1    0.2   58.9  - | loaded | ok | -
+1413238_A                      -        0.0    0.0  100.0    0.0    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1413238_B                      train    0.6    6.1   86.8    0.1    0.2   86.9  - | loaded | ok | -
+1413240_A                      -        0.0    0.0  100.0    0.0    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1413240_B                      train    1.3   12.8   92.1    0.5    0.3   86.9  - | loaded | ok | -
+1413242_A                      -        0.0    0.0   99.0    0.0    0.0   99.0  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1413242_B                      train    0.5   12.0   81.0    0.2    0.1   70.5  - | loaded | ok | -
+1413251_A                      train    0.3    5.0   14.9    0.1    0.2   13.2  - | loaded | ok | -
+1413251_B                      train    0.3   10.6   60.8    0.1    0.2   62.8  - | loaded | ok | -
+1413451-11105600-11163240_A    train    0.2    4.1    1.8    0.1    0.1    2.4  - | loaded | ok | -
+1413451-11105600-11163240_B    -        0.3   20.6   68.3    0.4    0.3   52.2  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1413451-11171532-11201836_A    train    0.4    4.8    0.1    0.3    0.4    0.1  - | loaded | ok | -
+1413451-11171532-11201836_B    -        0.0  100.0  100.0    0.0    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1413485_A                      train    3.0   22.0    3.5    2.9    3.0    3.1  - | loaded | ok | -
+1413485_B                      train    0.2    4.9   50.1    0.1    0.1   31.5  - | loaded | ok | -
+1413683_A                      train    0.1    7.0    0.3    0.0    0.1    0.4  - | loaded | ok | -
+1413683_B                      train    1.1   12.1    0.6    0.5    0.9    0.6  - | loaded | ok | -
+1413703_A                      train    0.1    5.3    1.1    0.0    0.0    1.3  - | loaded | ok | -
+1413703_B                      train    0.5    9.8    0.7    0.2    0.5    0.6  - | loaded | ok | -
+1413925_A                      train    0.2    4.5    2.0    0.1    0.4    1.9  - | loaded | ok | -
+1413925_B                      train    0.5   25.8   23.8    0.2    0.5   32.0  - | loaded | ok | -
+1414123_A                      val     25.2   48.5    1.4   12.0    6.9    1.2  - | loaded | ok | -
+1414123_B                      val      0.7   12.7    2.0    0.4    0.5    2.2  - | loaded | ok | -
+1414312_A                      train    0.0    1.6    5.1    0.0    0.0    3.4  - | loaded | ok | -
+1414312_B                      train    5.1   20.6    2.0    4.5    3.5    1.8  - | loaded | ok | -
+1414503_A                      train    0.1    3.8    0.7    0.0    0.1    0.7  - | loaded | ok | -
+1414503_B                      train    0.1    7.7    1.0    0.0    0.1    0.1  - | loaded | ok | -
+1414563_A                      train    0.0    0.3    4.6    0.0    0.0    4.6  - | loaded | ok | -
+1414563_B                      train    0.5    8.3   14.8    0.2    0.4   13.4  - | loaded | ok | -
+1418836-15524810-15550340_A    train    0.8   10.7    4.3    0.3    0.3    3.3  - | loaded | ok | -
+1418836-15524810-15550340_B    -        0.1    5.4   15.9    0.0    0.0   15.9  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1418858_A                      test     2.0   20.5   10.0    1.9    2.7    7.5  - | loaded | ok | -
+1418858_B                      test     0.6   13.4   14.8    0.2    0.3   10.4  - | loaded | ok | -
+1418889_A                      train    1.4   15.0   91.0    1.0    1.4   76.0  - | loaded | ok | -
+1418889_B                      train    0.2    2.0    9.5    0.2    0.2    9.5  - | loaded | ok | -
+1418903_A                      train    0.6   12.7   80.7    0.3    0.4   79.9  - | loaded | ok | -
+1418903_B                      train    0.2   16.4    5.1    0.0    0.2    5.1  - | loaded | ok | -
+1419118_A                      -        0.6    1.9    9.9    0.6    0.1    9.9  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1419118_B                      train    4.8   25.0   83.5    2.5    4.3   34.4  - | loaded | ok | -
+1419120_A                      -        0.0    2.9  100.0    0.0    0.0  100.0  phrase,face,full_face | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1419120_B                      train    6.3   42.4   60.3    2.5    5.6   59.0  - | loaded | ok | -
+1419122_A                      -        0.0   67.5   38.2    0.2    1.1   38.1  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1419122_B                      test     4.9   46.4  100.0    1.3    1.4   78.5  - | loaded | ok | -
+1419124_A                      -        0.1   18.6   12.9    0.0    0.0   12.9  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1419124_B                      train    5.5   42.3   79.4    2.8    4.1   75.2  - | loaded | ok | -
+1419126_A                      -        0.0    0.4    8.3    0.0    0.0    8.2  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1419126_B                      train    4.7   35.3   43.8    2.6    3.3   43.8  - | loaded | ok | -
+1419128_A                      -        0.2    2.3    2.6    0.2    0.1    2.5  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1419128_B                      train    4.7   37.7   67.4    2.0    3.3   58.3  - | loaded | ok | -
+1419130_A                      -        0.4   33.5   81.9    0.2    0.2   14.9  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1419130_B                      train    5.3   35.9   85.9    2.8    3.3   80.4  - | loaded | ok | -
+1419265_A                      train    0.3   11.4    0.1    0.2    0.3    0.1  - | loaded | ok | -
+1419265_B                      train    1.9   19.7   65.1    0.8    1.0   45.7  - | loaded | ok | -
+1419370_A                      train    0.3   17.4   13.1    0.1    0.1   10.5  - | loaded | ok | -
+1419370_B                      train    0.6   15.4   48.1    0.4    0.4   44.4  - | loaded | ok | -
+1419607_A                      train    0.4   47.3   21.3    0.2    0.3   23.1  - | loaded | ok | -
+1419607_B                      train    1.0   17.3   80.5    0.5    0.5   75.6  - | loaded | ok | -
+1419610-11552205-12003930_A    train    0.7   32.9   11.2    0.4    9.5   11.1  - | loaded | ok | -
+1419610-11552205-12003930_B    train    1.8   18.4   69.0    0.6    0.7   54.7  - | loaded | ok | -
+1419797_A                      train    0.0   76.9  100.0    0.0    0.0  100.0  - | loaded | ok | -
+1419797_B                      train    2.7   24.9   84.4    1.3    2.0   70.4  - | loaded | ok | -
+1419931_A                      train    0.2   14.1  100.0    0.1    0.1  100.0  - | loaded | ok | -
+1419931_B                      train    1.5   27.5   85.1    0.7    2.5   87.0  - | loaded | ok | -
+1420216_A                      train    0.8   21.7   75.8    0.2    0.2   54.9  - | loaded | ok | -
+1420216_B                      train    0.2    5.8  100.0    0.1    0.2  100.0  - | loaded | ok | -
+1427114-10034345-10053342_A    train    0.8   15.4   81.0    0.5    0.5   81.0  - | loaded | ok | -
+1427114-10034345-10053342_B    -        0.0    0.0    0.0    0.0    0.0    0.0  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1427158-11470746-12015917_A    train    0.2   16.1   92.8    0.1    0.1   93.3  - | loaded | ok | -
+1427158-11470746-12015917_B    train    0.8    9.6    0.4    0.2    0.6    1.8  - | loaded | ok | -
+1427368_A                      train    0.3    4.3   85.3    0.1    0.1   83.5  - | loaded | ok | -
+1427368_B                      train    0.2    6.2   10.4    0.1    0.1    9.5  - | loaded | ok | -
+1427725_A                      -        2.7   37.6    6.1    2.2    4.2    6.0  - | loaded | ok | 8694bed 2026-10-05 updated
+1427725_B                      -        1.6   24.9    0.8    1.0    2.0    1.7  - | loaded | ok | 8694bed 2026-10-05 updated
+1427810_A                      train    1.8   18.0    0.6    1.5    1.6    0.5  - | loaded | ok | -
+1427810_B                      train    0.9   18.0    9.9    0.7    0.8    8.8  - | loaded | ok | -
+1428038_A                      train   11.9   33.7   10.8   11.2   10.7   10.8  - | loaded | ok | -
+1428038_B                      train    0.4   19.7    0.9    0.2    0.9    0.7  - | loaded | ok | -
+1428225_A                      train    0.2    3.8   10.3    0.1    0.2   10.3  - | loaded | ok | -
+1428225_B                      train    0.6    8.4    3.0    0.2    0.4    3.2  - | loaded | ok | -
+1428472_A                      train    0.3   11.9   95.7    0.1    0.2   93.5  - | loaded | ok | -
+1428472_B                      train   16.4   28.6    1.4   16.4   16.3    1.3  - | loaded | ok | -
+1428475-13374607-13392508_A    train    0.2   11.3   91.5    0.1    0.2   91.6  - | loaded | ok | -
+1428475-13374607-13392508_B    train    2.3   17.7    1.7    1.4    3.3    1.7  - | loaded | ok | -
+1428805_A                      train    1.0    9.2   83.5    0.5    0.7   80.5  - | loaded | ok | -
+1428805_B                      train    0.8   10.7   14.3    0.7    0.7    4.4  - | loaded | ok | -
+1428821-16453820-16510849_A    train    0.7    8.0   85.0    0.2    0.4   86.1  - | loaded | ok | -
+1428821-16453820-16510849_B    -       21.4   80.6  100.0   24.3   14.5  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1428905_A                      train    1.4   56.4    3.9    0.9    1.0    1.8  - | loaded | ok | -
+1428905_B                      train    0.6   24.2   55.3    0.2    0.2   16.9  - | loaded | ok | -
+1428907-11590941-12015445_A    train    1.1   24.4   20.4    0.7    0.8   20.0  - | loaded | ok | -
+1428907-11590941-12015445_B    train    1.1   31.6   30.5    0.3    0.4   30.5  - | loaded | ok | -
+1429064_A                      train    2.8   17.7   25.0    1.6    7.1   18.3  - | loaded | ok | -
+1429064_B                      -        0.0   91.7  100.0    0.0    2.4  100.0  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1429124-13403249-13545507_A    train    0.4    2.6   97.1    0.4    0.4   97.2  - | loaded | ok | -
+1429124-13403249-13545507_B    train    7.0   13.0   47.7    6.8    8.6   46.2  - | loaded | ok | -
+1429310_A                      -        1.1   10.9  100.0    0.4    0.5  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1429310_B                      train    0.1   69.3  100.0    0.0    0.0  100.0  - | loaded | ok | -
+1429709-16344227-16451821_A    train    2.2   20.6   96.7    1.4    1.4   88.3  - | loaded | ok | -
+1429737_A                      train    1.3   13.2  100.0    0.4    0.7  100.0  - | loaded | ok | -
+1429737_B                      train    0.2   17.2   92.3    0.1    0.1   53.5  - | loaded | ok | -
+1429781-12565132-12585506_A    train    0.1    2.0   99.6    0.0    0.1   99.6  - | loaded | ok | -
+1429781-12565132-12585506_B    train    0.6   11.1   91.8    0.1    0.1   61.2  - | loaded | ok | -
+1429781-13002707-13070302_A    train    0.5   38.6   50.6    0.1    0.6   50.6  - | loaded | ok | -
+1429781-13002707-13070302_B    train    0.7   12.3   36.7    0.3    0.3   29.9  - | loaded | ok | -
+1429910-16075041-16115817_A    val      0.9   11.6  100.0    0.2    0.6  100.0  - | loaded | ok | -
+1429910-16075041-16115817_B    -        0.0    9.9  100.0    0.0    0.1   99.7  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1429964_A                      train    0.6   20.8   29.9    0.4    0.5   18.0  - | loaded | ok | -
+1429964_B                      train    0.3   15.2   32.0    0.1    0.1   32.0  - | loaded | ok | -
+1430328_A                      train    0.2    9.7    1.1    0.1    0.3    0.9  - | loaded | ok | -
+1430328_B                      train    0.2    4.7    1.1    0.2    0.3    0.3  - | loaded | ok | -
+1430396_A                      train    0.2    4.0    0.5    0.1    0.3    0.7  - | loaded | ok | -
+1430396_B                      train    3.2   22.1   13.2    2.6    4.3    3.7  - | loaded | ok | -
+1430590_A                      train    0.3   33.0    0.2    0.3    0.3    0.2  - | loaded | ok | -
+1430590_B                      train    0.7   11.9   21.5    0.2    0.3   17.9  - | loaded | ok | -
+1430592_A                      train    0.9    9.6   10.1    0.5    0.5    7.5  - | loaded | ok | -
+1430592_B                      train    5.7   11.6   23.6    5.5    1.9   15.3  - | loaded | ok | -
+1430628_A                      train    0.7   23.0    2.4    0.3    0.5    1.6  - | loaded | ok | -
+1430628_B                      train    0.7   18.5   71.2    0.2    0.1   71.1  - | loaded | ok | -
+1430832_A                      train    0.1    6.0   92.2    0.1    0.1   92.2  - | loaded | ok | -
+1430832_B                      train    0.3   56.6  100.0    0.1    0.0  100.0  - | loaded | ok | -
+1431222_A                      train    8.4   32.3  100.0    7.3   12.8  100.0  - | loaded | ok | -
+1431222_B                      train    0.7   23.3   14.3    0.3    0.4   13.1  - | loaded | ok | -
+1431224_A                      train    3.1   23.0   98.8    1.6    1.5   97.8  - | loaded | ok | -
+1431224_B                      train    0.1   35.6   13.3    0.1    0.1    9.7  - | loaded | ok | -
+1431277-12422631-12464143_A    train    0.4    8.7   17.2    0.1    0.4   14.1  - | loaded | ok | -
+1431277-12422631-12464143_B    train    0.1    9.1   99.7    0.0    0.0   99.8  - | loaded | ok | -
+1431277-12504848-12590316_A    -        0.3   25.0  100.0    0.2    0.3  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1431277-12504848-12590316_B    train    3.5   20.4   99.8    3.2    5.2   99.8  - | loaded | ok | -
+1431428_A                      train    0.8   11.8   92.3    0.4    1.6   92.3  - | loaded | ok | -
+1431428_B                      -       12.4   24.7  100.0   12.4   10.6  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1431486-12361845-12371628_B    train    0.5    8.7   29.5    0.0    0.0   27.8  - | loaded | ok | -
+1431488_B                      train    0.8   11.1   69.8    0.3    0.2   65.2  - | loaded | ok | -
+1431490_B                      train    0.3    6.2   32.1    0.1    0.0   32.1  - | loaded | ok | -
+1431642-17445220-17471818_B    train    0.1    3.7    1.5    0.0    0.0    1.5  - | loaded | ok | -
+1431676_A                      train   31.5   65.2   29.5   31.4   32.4   11.9  - | loaded | ok | -
+1431676_B                      train    0.5   17.6    0.6    0.2    0.4    0.6  - | loaded | ok | -
+1431690_A                      train   21.8   50.7   77.9   22.0   17.9   58.8  - | loaded | ok | -
+1431690_B                      train    3.9   26.8    0.3    5.4   13.3    0.3  - | loaded | ok | -
+1431896_A                      train    1.2   19.0   98.9    1.0    1.1   98.8  - | loaded | ok | -
+1431896_B                      train    0.5   11.6  100.0    0.2    0.2  100.0  - | loaded | ok | -
+1431982_A                      -        0.0    0.0   94.1    0.0    0.0   96.1  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1431982_B                      train    2.9   19.8   99.9    1.1    1.3   99.9  - | loaded | ok | -
+1432043_A                      -        0.3    9.1   99.1    0.1    0.2   98.9  - | loaded | ok | f8cdcdf 2026-08-15 trained
+1432043_B                      -        0.4    7.8   99.9    0.2    0.2   99.9  - | loaded | ok | f8cdcdf 2026-08-15 trained
+1433410_A                      train   11.3   38.5    1.7   11.3   10.8    2.4  - | loaded | ok | -
+1433410_B                      train    1.4   22.5    2.4    0.9    1.6    2.0  - | loaded | ok | -
+1433543_A                      train    1.3   11.8    1.9    0.6    0.6    2.4  - | loaded | ok | -
+1433543_B                      train    0.7   24.5    0.4    0.4    0.6    0.4  - | loaded | ok | -
+1433655_A                      train    0.1    4.0    7.3    0.0    0.0    6.4  - | loaded | ok | -
+1433655_B                      -        6.9   69.7   58.4    7.2   23.5   33.6  phrase | missing_label (no phrase label file) | sentences but no sign inside | 37f5396 2026-10-05 updated
+1582205_A                      train    1.4   15.1    1.2    1.1    4.1    1.1  - | loaded | ok | -
+1582205_B                      train    2.4   30.1    2.7    2.1    2.2    2.7  - | loaded | ok | -
+1582399-11073030-11154047_A    train   26.8   63.4    1.0   27.4   28.2    1.0  - | loaded | ok | -
+1582399-11073030-11154047_B    train    0.9   13.8    2.7    0.6    1.0    2.7  - | loaded | ok | -
+1582439_A                      train   28.4   58.3    0.7   28.1   30.1    0.7  - | loaded | ok | -
+1582439_B                      train    0.3   17.7    0.8    0.4    0.1    1.0  - | loaded | ok | -
+1582654_A                      train    0.1    3.2    5.0    0.0    0.1    4.1  - | loaded | ok | -
+1582654_B                      train    0.3    6.7    6.7    0.1    0.1    6.2  - | loaded | ok | -
+1582841_A                      -        0.0   31.7    0.3    0.0    0.0    0.3  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1582841_B                      val      0.1    3.6    7.9    0.0    0.0    7.7  - | loaded | ok | -
+1583043_A                      train    0.4    4.5    2.8    0.2    0.3    3.4  - | loaded | ok | -
+1583043_B                      train    0.1   43.4   43.6    0.0    6.7   33.6  - | loaded | ok | -
+1583214_A                      test     0.2   42.4   18.2    0.2    0.2   14.8  - | loaded | ok | -
+1583214_B                      test     1.0   13.3   52.8    0.4    0.7   44.0  - | loaded | ok | -
+1583322-12534537-13002913_A    train    0.2   20.0   10.2    0.1    0.6   10.4  - | loaded | ok | -
+1583322-12534537-13002913_B    train    1.3   17.5   33.5    0.8    0.9   28.6  - | loaded | ok | -
+1583882_A                      train    0.4   20.3    4.0    0.1    0.2    3.9  - | loaded | ok | -
+1583882_B                      train    0.7    9.8   16.2    0.4    0.5   14.4  - | loaded | ok | -
+1583950_A                      train    0.8   15.8   21.7    0.5    0.3   16.4  - | loaded | ok | -
+1583950_B                      train    0.5    7.3    4.5    0.2    0.5    3.8  - | loaded | ok | -
+1583964_A                      train    0.7    9.7   39.2    0.2    0.2   30.3  - | loaded | ok | -
+1583964_B                      train    0.2   47.3    4.2    0.1    0.4    3.1  - | loaded | ok | -
+1584198_A                      train    0.3    4.8    2.6    0.1    0.3    2.2  - | loaded | ok | -
+1584198_B                      train    3.3   10.0    9.9    3.1    2.9    6.6  - | loaded | ok | -
+1584329-15450503-15475829_A    train    0.9   14.0   17.6    0.2    1.0   12.5  - | loaded | ok | -
+1584329-15450503-15475829_B    -        0.0   53.8   25.4    0.0    0.0   39.4  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1584411_A                      train    0.0    1.9    5.2    0.0    0.1    6.5  - | loaded | ok | -
+1584411_B                      train    1.2   14.6   13.2    0.3    0.4   13.0  - | loaded | ok | -
+1584545_A                      train    0.1   11.5   23.8    0.1    0.1   19.7  - | loaded | ok | -
+1584545_B                      train    0.9   15.7   12.2    0.5    0.6    9.3  - | loaded | ok | -
+1584617_A                      -        0.2    5.1    0.2    0.1    0.3    0.3  - | loaded | ok | a1a94aa 2026-11-25 queue
+1584617_B                      -        0.3    4.2    1.1    0.2    0.3    0.8  phrase | missing_label (no phrase label file) | no translation sentence for this participant | 37f5396 2026-10-05 updated
+1584855_A                      train    0.3   16.8   18.1    0.3    0.6   18.4  - | loaded | ok | -
+1584855_B                      train    4.0   20.7    2.5    3.9    3.9    1.5  - | loaded | ok | -
+1585089_A                      train    0.3    7.9   10.5    0.1    0.1    6.7  - | loaded | ok | -
+1585089_B                      train    0.3    4.8   22.8    0.1    0.1   18.1  - | loaded | ok | -
+1585286_A                      -        0.0   19.1  100.0    0.0    0.1  100.0  face,full_face | missing_face | ok | 72f8d50 2026-10-17 update
+1585286_B                      train    0.1    3.5    4.3    0.0    0.2    4.1  - | loaded | ok | -
+1585453_A                      train    0.4   14.7   60.9    0.3    1.9   60.9  - | loaded | ok | -
+1585453_B                      train    0.9   36.0   28.6    0.7    0.3   22.3  - | loaded | ok | -
+1687803-10331315-10464419_A    train    0.6    2.5    7.8    0.6    0.7    7.0  - | loaded | ok | -
+1687803-10331315-10464419_B    train    1.1   14.3    9.5    0.7    0.6    6.8  - | loaded | ok | -
+1976261_A                      train    1.1   17.7   52.1    0.7    0.9   44.3  - | loaded | ok | -
+1976261_B                      train    0.1   51.2   17.2    0.1    0.2    8.0  - | loaded | ok | -
+1984189_B                      train    0.0    3.1   56.4    0.0    0.3   39.2  - | loaded | ok | -
+1984202_B                      train    0.1   10.6   40.0    0.0    0.1   40.0  - | loaded | ok | -
+1984210_B                      train    0.4    8.7   35.0    0.1    0.1   35.0  - | loaded | ok | -
+1984213_B                      test     0.4    8.8    2.5    0.1    0.2    2.4  - | loaded | ok | -
+2021499_A                      train    0.4    8.7   74.0    0.1    0.2   71.3  - | loaded | ok | -
+2021499_B                      train    1.8   23.6   99.0    1.6    1.3   99.0  - | loaded | ok | -
+2025500_A                      train    0.8    8.9   35.8    0.3    0.4   25.4  - | loaded | ok | -
+2025500_B                      train    1.0   18.8    7.3    0.8    1.1    7.6  - | loaded | ok | -
+2935384-11295937-11502021_A    train    2.5   31.5    6.2    2.2    7.0    7.2  - | loaded | ok | -
+2935384-11295937-11502021_B    train   38.0   58.9   12.7   37.5   40.8    6.4  - | loaded | ok | -
+
+Columns (% of frames): noHand / <2hand / noFace = fresh MediaPipe detection on the video; HaMeR = no hand in the saved HaMeR file; kpHand = both Holistic hands interpolated in the keypoints; svFace = no face in the saved raw face file. 'files missing' lists feature files that do not exist.
