@@ -93,9 +93,8 @@
     "use_full_length": false,
     "grad_clip_norm": 1.0,
     "min_epochs": 15,
-    "description": "FIX: SZ-MS: BL2023 E1s (body+hands), my recipe, BiLSTM 256 per direction (in 256, out 512) [seed=2024]",
-    "lstm_hidden": 256,
-    "seed": 2024,
+    "description": "FIX: BL2023: E1s (body+hands), my recipe [seed=42]",
+    "seed": 42,
     "prefix": "346",
     "selection_metric": "frame_f1"
 }

@@ -1,0 +1,100 @@
+Candidates: 91 videos in 'dataset_splits copy.json' but not in dataset_splits.json
+Rules: R1 >=1 phrase | R2 loader files OK (face = processed_data/face_keypoints_normalized_v3) | R3 hand in >= 50% of frames | R4 face in >= 50% of frames | R5 conversation not in val/test
+
+video                           phr  hand%  face%  decision | problems
+1176340_A                        10  100.0   99.8  ADD to train | -
+1177266_A                         3   99.7   74.9  ADD to train | -
+1177266_B                         9   96.9   94.2  ADD to train | -
+1177275_B                         6  100.0   99.0  ADD to train | -
+1177278_B                        22  100.0   99.4  ADD to train | -
+1177640_B                         0   76.2   99.7  skip (R1) | -
+1177704-14384449-14403422_B       0   50.2  100.0  skip (R1) | -
+1178754_A                         4  100.0   94.6  ADD to train | -
+1178754_B                         6  100.0   88.8  ADD to train | -
+1178761_B                         5  100.0   97.2  skip (R5) | -
+1178763_B                         4  100.0   95.6  ADD to train | -
+1178768_B                        41  100.0   99.8  ADD to train | -
+1179212_B                        79   82.2   96.8  ADD to train | -
+1179856_A                        25  100.0   98.9  ADD to train | -
+1179856_B                        16   99.6   99.9  ADD to train | -
+1179864_B                        13   99.4  100.0  ADD to train | -
+1180022_B                         0  100.0  100.0  skip (R1) | -
+1180023_B                         0  100.0  100.0  skip (R1) | -
+1180024_B                         0   51.6  100.0  skip (R1) | -
+1180025_B                         1   89.0  100.0  ADD to train | -
+1180026_B                         0    6.2  100.0  skip (R1,R3) | -
+1180027_B                         0   12.5  100.0  skip (R1,R3) | -
+1180318_B                         5   99.5   71.4  ADD to train | -
+1180539_A                        13   99.9   99.2  ADD to train | -
+1180539_B                         4   99.9   99.9  ADD to train | -
+1180546_B                        16   99.9   98.3  ADD to train | -
+1180558-16032848-16050511_B       0  100.0  100.0  skip (R1) | -
+1181011_A                        49   99.7   99.8  ADD to train | -
+1181011_B                        74   99.8  100.0  ADD to train | -
+1181240-15572825-16003603_B       0  100.0  100.0  skip (R1) | -
+1183720-17021701-17054739_B       0  100.0  100.0  skip (R1) | -
+1184164_B                        23   98.9   99.9  ADD to train | -
+1184749_B                        25  100.0  100.0  ADD to train | -
+1184756_A                         0      -      -  skip (R1,R2,R3,R4) | keypoints; kinematic; hamer; face v3
+1187152_B                        38   99.9   99.8  ADD to train | -
+1187154_A                         0  100.0  100.0  skip (R1) | -
+1187218_B                         0  100.0  100.0  skip (R1) | -
+1204891_A                         0   67.2   99.9  skip (R1) | -
+1205951_B                         0  100.0  100.0  skip (R1) | -
+1206172_B                         0  100.0  100.0  skip (R1) | -
+1209006_A                       113   99.9  100.0  ADD to train | -
+1220196-12291229-12432115_B       0      -      -  skip (R1,R2,R3,R4) | keypoints; kinematic; hamer; face v3
+1245154-15360102-15384713_B       0  100.0  100.0  skip (R1) | -
+1245595_A                         0   98.1  100.0  skip (R1) | -
+1245597_A                         0   94.7  100.0  skip (R1) | -
+1245599_A                         0   82.9  100.0  skip (R1) | -
+1245601_A                         0   61.5  100.0  skip (R1) | -
+1245603_A                         0   81.6  100.0  skip (R1) | -
+1245605_A                         0  100.0  100.0  skip (R1) | -
+1245607_A                         0   99.7  100.0  skip (R1) | -
+1245887_A                         0   90.7   98.4  skip (R1) | -
+1245887_B                         0   98.4   98.5  skip (R1) | -
+1246064_A                         0   86.4   98.3  skip (R1) | -
+1246064_B                         0   99.9   99.4  skip (R1) | -
+1249302_A                         0  100.0  100.0  skip (R1) | -
+1289868_A                         0  100.0  100.0  skip (R1) | -
+1289868_B                         0  100.0  100.0  skip (R1) | -
+1289910_A                         0   99.8   99.9  skip (R1) | -
+1289910_B                         0   99.9   99.9  skip (R1) | -
+1413230_A                         0  100.0  100.0  skip (R1) | -
+1413232_A                         0  100.0  100.0  skip (R1) | -
+1413234_A                         0  100.0  100.0  skip (R1) | -
+1413236_A                         0  100.0   96.6  skip (R1) | -
+1413238_A                         0  100.0  100.0  skip (R1) | -
+1413240_A                         0  100.0  100.0  skip (R1) | -
+1413242_A                         0  100.0  100.0  skip (R1) | -
+1413451-11105600-11163240_B       0   99.6   99.7  skip (R1) | -
+1413451-11171532-11201836_B       0  100.0  100.0  skip (R1) | -
+1418836-15524810-15550340_B       0  100.0  100.0  skip (R1) | -
+1419118_A                         0   99.4  100.0  skip (R1) | -
+1419120_A                         0  100.0  100.0  skip (R1) | -
+1419122_A                         0   99.8  100.0  skip (R1) | -
+1419124_A                         0  100.0  100.0  skip (R1) | -
+1419126_A                         0  100.0   98.9  skip (R1) | -
+1419128_A                         0   99.8   99.8  skip (R1) | -
+1419130_A                         0   99.8  100.0  skip (R1) | -
+1427114-10034345-10053342_B       0  100.0  100.0  skip (R1) | -
+1427725_A                       209   97.8   99.7  ADD to train | -
+1427725_B                       326   99.0   99.9  ADD to train | -
+1428821-16453820-16510849_B       2   75.7  100.0  ADD to train | -
+1429064_B                         0  100.0  100.0  skip (R1) | -
+1429310_A                       238   99.6   99.7  ADD to train | -
+1429910-16075041-16115817_B       0  100.0  100.0  skip (R1) | -
+1431277-12504848-12590316_A      84   99.8  100.0  ADD to train | -
+1431428_B                        19   87.6   99.6  ADD to train | -
+1431982_A                         0  100.0  100.0  skip (R1) | -
+1433655_B                         0   92.8   99.2  skip (R1) | -
+1582841_A                         0  100.0  100.0  skip (R1) | -
+1584329-15450503-15475829_B       0  100.0   99.8  skip (R1) | -
+1584617_B                         0   99.8   99.8  skip (R1) | -
+1585286_A                         6  100.0  100.0  ADD to train | -
+
+Summary: ADD to train: 31, skip (R1): 55, skip (R1,R2,R3,R4): 2, skip (R1,R3): 2, skip (R5): 1
+Train: 498 -> 529 videos
+
+Videos ALREADY in the split that break R1-R4 (report only, not removed): 0
