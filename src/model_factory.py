@@ -108,6 +108,32 @@ def resolve_film_cue_idx(config):
     return [names.index(n) for n in config["film_cue_names"]]
 
 
+def resolve_cue_groups(config):
+    """
+    config["cue_groups"] = [[channel-name prefix, out_dim], ...], e.g. [["head_", 128], ["bs_", 128]]
+    -> [(channel indices within the run's cue_set, out_dim), ...] for GroupedCueBranch. Every cue channel
+    must belong to exactly one group (checked here and in the model).
+    """
+    from src.cue_sets import resolve_cue_set, cue_names_path
+    names_path = cue_names_path(config.get("cue_dir", "processed_data/cue_features"))
+    if not os.path.exists(names_path):
+        raise FileNotFoundError(f"cue_groups needs {names_path} (build the cue files first).")
+    with open(names_path) as f:
+        file_names = json.load(f)
+    names, _ = resolve_cue_set(config.get("cue_set", "selected"), file_names)
+    groups, seen = [], set()
+    for prefix, dim in config["cue_groups"]:
+        idx = [i for i, n in enumerate(names) if n.startswith(prefix) and i not in seen]
+        if not idx:
+            raise ValueError(f"cue_groups: no cue channel starts with '{prefix}' (channels: {names}).")
+        seen.update(idx)
+        groups.append((idx, int(dim)))
+    if len(seen) != len(names):
+        rest = [n for i, n in enumerate(names) if i not in seen]
+        raise ValueError(f"cue_groups leave cue channels without a group: {rest}")
+    return groups
+
+
 def build_model_kwargs(config, detected_hamer_dim=None, detected_dinov2_dim=None, detected_cue_dim=None):
     """
     Returns (model_class, model_kwargs) for a run config.
@@ -241,6 +267,10 @@ def build_model_kwargs(config, detected_hamer_dim=None, detected_dinov2_dim=None
             model_kwargs["cue_dim"] = resolve_cue_dim(config, detected_cue_dim)
             model_kwargs["cue_proj_dim"] = int(config.get("cue_proj_dim", 128))
             model_kwargs["cue_temporal_kernel"] = int(config.get("cue_temporal_kernel", 1))
+            # feature-specific encoders inside the cue stream: only passed when set, so older
+            # configs / checkpoints rebuild unchanged
+            if config.get("cue_groups"):
+                model_kwargs["cue_groups"] = resolve_cue_groups(config)
         if streams["use_stream_face"] and not config.get("use_face_keypoints", False):
             raise ValueError("use_stream_face=True needs use_face_keypoints=True (the queue sets it automatically).")
         if streams["use_stream_hamer"] and not config.get("use_hamer_features", False):

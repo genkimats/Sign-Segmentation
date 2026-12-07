@@ -1,5 +1,10 @@
 import time
 import json
+import sys
+import argparse
+import contextlib
+import traceback
+import gc
 import csv
 import os
 import socket
@@ -45,24 +50,46 @@ QUEUE_FILE = "train_queue_phrase.json"
 
 # MODEL_REGISTRY now lives in src/model_factory.py (shared with evaluate_phrase.py).
 
-def get_next_job():
-    if not os.path.exists(QUEUE_FILE):
-        return None
-        
-    with open(QUEUE_FILE, "r") as f:
+@contextlib.contextmanager
+def _queue_lock(path):
+    """Exclusive lock on <queue>.lock while the queue file is read and rewritten, so a job can be
+    appended (unattended/plan.py) while this script pops one. No-op where fcntl is missing."""
+    try:
+        import fcntl
+    except ImportError:
+        yield
+        return
+    with open(path + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
         try:
-            queue = json.load(f)
-        except json.JSONDecodeError:
-            return None
-            
-    if not queue or len(queue) <= 1:
+            yield
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
+def get_next_job(queue_file=None):
+    path = queue_file or QUEUE_FILE
+    if not os.path.exists(path):
         return None
-        
-    next_job = queue.pop(1)
-    
-    with open(QUEUE_FILE, "w") as f:
-        json.dump(queue, f, indent=4)
-        
+
+    with _queue_lock(path):
+        with open(path, "r") as f:
+            try:
+                queue = json.load(f)
+            except json.JSONDecodeError:
+                return None
+
+        if not queue or len(queue) <= 1:
+            return None
+
+        next_job = queue.pop(1)
+
+        # write to a temp file and rename: a crash mid-write can no longer leave a broken queue
+        tmp = path + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(queue, f, indent=4)
+        os.replace(tmp, path)
+
     return next_job
 
 
@@ -992,20 +1019,75 @@ def train_model(config, selection_metric="combined"):
         
     print(f"🏁 Finished {run_name}\n")
 
+def parse_cli():
+    p = argparse.ArgumentParser(
+        description="Trains every job in the phrase queue (queue_train_phrase.py / unattended/plan.py).")
+    p.add_argument("--selection-metric", choices=sorted(SELECTION_METRICS),
+                   default=os.environ.get("SELECTION_METRIC") or None,
+                   help="Validation score that picks the best epoch and drives early stopping; skips the "
+                        "prompt (also: environment variable SELECTION_METRIC). Without it the prompt is shown "
+                        "in a terminal, and frame_f1 is used when there is no terminal (nohup, cron).")
+    p.add_argument("--queue-file", default=os.environ.get("TRAIN_QUEUE_FILE") or QUEUE_FILE,
+                   help=f"Queue to read (default {QUEUE_FILE}).")
+    p.add_argument("--keep-going", action="store_true",
+                   help="A job that raises is logged (--failed-log) and skipped; the queue goes on.")
+    p.add_argument("--failed-log", default=None,
+                   help="JSON-lines file for failed jobs (default: <queue file>.failed.jsonl).")
+    return p.parse_args()
+
+
+def log_failed_job(path, job_config, err, tb):
+    rec = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "host": socket.gethostname(),
+           "run": f"{job_config.get('basename', '?')}-{job_config.get('prefix', '?')}",
+           "description": job_config.get("description", ""), "error": f"{type(err).__name__}: {err}",
+           "traceback": tb}
+    with open(path, "a") as f:
+        f.write(json.dumps(rec) + "\n")
+
+
 if __name__ == "__main__":
+    args = parse_cli()
+    if args.selection_metric and args.selection_metric not in SELECTION_METRICS:
+        raise SystemExit(f"selection metric '{args.selection_metric}' (SELECTION_METRIC?) must be one of "
+                         f"{sorted(SELECTION_METRICS)}")
     print("🚦 Starting Train Queue Manager...")
-    selection_metric = ask_selection_metric()
-    
+    print(f"   queue file: {args.queue_file}")
+    if args.selection_metric:
+        selection_metric = args.selection_metric
+        print(f"✅ Selection metric: {SELECTION_METRICS[selection_metric]} (--selection-metric / SELECTION_METRIC)\n")
+    elif not sys.stdin.isatty():
+        selection_metric = "frame_f1"
+        print(f"✅ No terminal: selection metric {SELECTION_METRICS[selection_metric]} (default when unattended)\n")
+    else:
+        selection_metric = ask_selection_metric()
+    failed_log = args.failed_log or (args.queue_file + ".failed.jsonl")
+
     jobs_processed = 0
+    jobs_failed = 0
     while True:
-        job_config = get_next_job()
-        
+        job_config = get_next_job(args.queue_file)
+
         if job_config is None:
-            if jobs_processed == 0:
+            if jobs_processed == 0 and jobs_failed == 0:
                 print("📭 Queue is empty. No jobs to run.")
             else:
-                print(f"🎉 All {jobs_processed} queued jobs completed successfully. Shutting down.")
+                print(f"🎉 Queue finished: {jobs_processed} job(s) completed, {jobs_failed} failed. Shutting down.")
             break
-            
-        train_model(job_config, selection_metric)
-        jobs_processed += 1
+
+        try:
+            train_model(job_config, selection_metric)
+            jobs_processed += 1
+        except KeyboardInterrupt:
+            raise
+        except Exception as err:          # noqa: BLE001  (unattended: one broken job must not stop the queue)
+            if not args.keep_going:
+                raise
+            jobs_failed += 1
+            tb = traceback.format_exc()
+            print(f"\n❌ Job {job_config.get('basename')}-{job_config.get('prefix')} failed "
+                  f"({type(err).__name__}: {err}); logged to {failed_log}, continuing.\n{tb}")
+            log_failed_job(failed_log, job_config, err, tb)
+        finally:
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()

@@ -2386,6 +2386,34 @@ class Moryossef2023_BiLSTM(nn.Module):
         return logits.permute(0, 2, 1), enc.permute(0, 2, 1)
 
 
+class GroupedCueBranch(nn.Module):
+    """
+    Feature-specific encoders INSIDE the cue stream (unattended/plan.py, arms C1 / C2): the cue channels
+    are split into groups (e.g. rigid head pose vs. the 52 face blendshapes) and every group gets its own
+    branch (Linear -> LayerNorm -> GELU -> Dropout, x branch_layers); the outputs are concatenated, so
+    the fusion sees one cue stream of width sum(group dims). groups = [(channel indices, out_dim), ...]
+    must cover every cue channel exactly once (src/model_factory.resolve_cue_groups builds them from
+    channel-name prefixes). The depthwise temporal conv before the branch is per channel anyway.
+    """
+    def __init__(self, groups, dropout=0.2, branch_layers=1):
+        super().__init__()
+        self.dims = [int(d) for _, d in groups]
+        self.branches = nn.ModuleList()
+        for i, (idx, d) in enumerate(groups):
+            idx = [int(j) for j in idx]
+            layers = [nn.Linear(len(idx), int(d)), nn.LayerNorm(int(d)), nn.GELU(), nn.Dropout(dropout)]
+            for _ in range(int(branch_layers) - 1):
+                layers += [nn.Linear(int(d), int(d)), nn.LayerNorm(int(d)), nn.GELU(), nn.Dropout(dropout)]
+            self.branches.append(nn.Sequential(*layers))
+            # not saved in the state dict: rebuilt from the config, like every other layer size
+            self.register_buffer(f"idx_{i}", torch.tensor(idx, dtype=torch.long), persistent=False)
+        self.out_dim = sum(self.dims)
+
+    def forward(self, x):                       # x: (B, T, C) -> (B, T, out_dim)
+        return torch.cat([br(x.index_select(-1, getattr(self, f"idx_{i}")))
+                          for i, br in enumerate(self.branches)], dim=-1)
+
+
 class MultiStreamSegmenter(nn.Module):
     """
     Up to four input streams, each switchable on/off:
@@ -2467,6 +2495,8 @@ class MultiStreamSegmenter(nn.Module):
       face_encoder        "regions": FaceRegionEncoder, separate ST-GCN blocks per articulator (eyes /
                           brows / mouth), each with its own temporal dilation (face_region_dilations,
                           default eyes 1, mouth 2, brows 4). None = the stream_encoder.
+      cue_groups          [(channel indices, out_dim), ...]: GroupedCueBranch, one branch per channel group
+                          of the cue stream (e.g. head pose | blendshapes); None = one branch (cue_proj_dim).
 
     Stream-structure options (STRUCTURE_STUDY, 2026-11-13; defaults = the original model):
       body_split          "hands": the body_hands stream becomes three encoders -- pose (23 vertices, pose
@@ -2508,7 +2538,7 @@ class MultiStreamSegmenter(nn.Module):
                  body_split=None, hand_proj_dim=64, hand_mirror_channels=(0,),
                  branch_layers=1, fusion_layers=1,
                  balance_heads=None, balance_head_hidden=None, balance_head_layers=1,
-                 balance_head_detach=False):
+                 balance_head_detach=False, cue_groups=None):
         super().__init__()
         if stream_encoder not in STREAM_ENCODERS:
             raise ValueError(f"stream_encoder must be one of {STREAM_ENCODERS}, got '{stream_encoder}'.")
@@ -2701,7 +2731,18 @@ class MultiStreamSegmenter(nn.Module):
                 self.cue_temporal = nn.Conv1d(cue_dim, cue_dim, k, padding=k // 2, groups=cue_dim)
                 nn.init.zeros_(self.cue_temporal.weight)   # starts as identity (residual)
                 nn.init.zeros_(self.cue_temporal.bias)
-            self.branches["cues"] = branch(cue_dim, out_dims["cues"])
+            if cue_groups:
+                # feature-specific encoders inside the cue stream (GroupedCueBranch)
+                if fusion != "concat" or self.no_branch:
+                    raise ValueError("cue_groups needs fusion='concat' and branch MLPs (branch_layers >= 1).")
+                covered = sorted(int(j) for idx, _ in cue_groups for j in idx)
+                if covered != list(range(int(cue_dim))):
+                    raise ValueError(f"cue_groups must cover each of the {cue_dim} cue channels exactly once.")
+                self.branches["cues"] = GroupedCueBranch(cue_groups, dropout=dropout,
+                                                         branch_layers=int(branch_layers))
+                out_dims["cues"] = self.branches["cues"].out_dim
+            else:
+                self.branches["cues"] = branch(cue_dim, out_dims["cues"])
 
         if self.no_branch:                        # stream widths = their raw output sizes, in build order
             if len(self._branch_in) != len(self.branches):
