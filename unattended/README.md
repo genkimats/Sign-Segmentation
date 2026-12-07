@@ -66,8 +66,11 @@ important ones finished.
    - raw videos in `raw_data/videos/`;
    - HaMeR / kinematic files of the 31 re-included videos (the loader then skips those videos for every arm, R
      included: the arms stay comparable with each other, not with the z790 runs).
-3. Power: turn **automatic suspend off** (Settings → Power). `start.sh` also blocks suspend while it runs when the
-   system allows it (it tells you).
+3. Power: disable suspend once (undo when back with `unmask`):
+   ```bash
+   sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
+   ```
+   (`start.sh` blocks suspend by itself only where that needs no password; it never asks.)
 4. Start (and, recommended, restart by itself after a reboot):
    ```bash
    bash unattended/start.sh
