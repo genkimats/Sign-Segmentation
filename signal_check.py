@@ -9,8 +9,9 @@ Anchors (gold labels; window +-10 frames = +-0.2 s around the anchor frame, 50 f
                            follow the previous sign after a 1-12 frame gap (and, separately, with no gap):
                            the places where a pause does NOT start a phrase
   found / missed (test)    gold phrase starts found by every seed / by no seed of the reference model
-                           (491-493; peak picking + threshold tuned on each run's validation predictions,
-                           +-5 frames), as in characterize_missed_starts.py
+                           (default R = 700-702, the proposed model trained on vine-B660; the pipeline falls
+                           back to X = 791-793; peak picking + threshold tuned on each run's validation
+                           predictions, +-5 frames), as in characterize_missed_starts.py
 Measures in the window (v4 head pose from the rigid fit, MediaPipe blendshapes):
   head event     the head's angular speed (yaw, pitch, roll; smoothed, sigma 2 frames) exceeds the video's
                  90th percentile somewhere in the window                                  -> rate
@@ -22,14 +23,14 @@ Comparisons (bootstrap over videos, 95% CI): rate differences, and AUC = P(value
 (.5 = no difference).
   TRAIN (model-free, 529 videos): phrase start after a short pause vs within-phrase short pause;
                                   all phrase starts vs all within-phrase sign onsets
-  TEST  (reference model):        missed vs found starts; missed vs within-phrase short pauses
+  TEST  (reference model R):      missed vs found starts; missed vs within-phrase short pauses
 If missed starts after short pauses often carry a head movement or a blink that within-phrase pauses do
 not, a head / blink encoder has something to learn (and this is an RQ2 result in its own right).
 
 Output: evaluation_phrase/signal_check/signal_summary.txt, signal_anchors.csv (one row per anchor)
 
     python signal_check.py
-    python signal_check.py --runs multistream_bilstm-491 multistream_bilstm-492 multistream_bilstm-493 --n-boot 1000
+    python signal_check.py --runs multistream_bilstm-791 multistream_bilstm-792 multistream_bilstm-793 --n-boot 1000
 """
 import argparse
 import csv
@@ -57,7 +58,7 @@ SHORT = 12
 V4 = "processed_data/face_v4"
 PHRASE_LABELS = "processed_data/BIO_tags_phrase_v2"
 SIGN_LABELS = "processed_data/BIO_tags"
-DEFAULT_RUNS = ["multistream_bilstm-491", "multistream_bilstm-492", "multistream_bilstm-493"]
+DEFAULT_RUNS = ["multistream_bilstm-700", "multistream_bilstm-701", "multistream_bilstm-702"]
 CONT_FEATS = ["head_speed", "nod", "turn", "brow_change"]
 BIN_FEATS = ["head_event", "blink"]
 

@@ -1,22 +1,20 @@
 """
-preflight.py -- run this on BOTH machines before leaving them alone. It changes nothing (except a scratch
-folder for the model test and, with --e2e, the evaluation of run 491 on validation).
+preflight.py -- run this on vine-B660 before leaving it alone. It changes nothing (except a scratch folder
+for the model test, a 150-frame test extraction in a temp folder and, with --e2e, the evaluation of run 488
+on validation, which rewrites that run's validation metrics with the same numbers).
 
-Checks, for the role's part of unattended/plan.py:
-  environment   python packages, CUDA GPU and its free memory, other processes on the GPU, RAM, disk
+Checks (unattended/plan.py):
+  environment   python packages (mediapipe too), CUDA GPU and its free memory, other GPU processes, RAM, disk
   code          train_phrase.py / src/models.py / src/model_factory.py carry the unattended patch
-  data          for every video of dataset_splits.json: phrase labels, kinematic features, HaMeR, v3 face
-                (and that its frame count equals the labels'); z790 also the v3 crop files (head stream v0),
-                the raw videos and face_landmarker.task (v4 re-extraction)
-  runs          checkpoints of the reference 491-493; vine: the old runs of the triage
-  models        every arm of the role is BUILT and run forward + backward on a random batch (CPU), with
-                stand-in channel-name files for cue folders that do not exist yet
-  --e2e         evaluate_phrase.py on run 491, validation split (data loading + inference end to end)
-Writes unattended/state/<role>/missing_files.txt (repo-relative paths, for rsync --files-from) and prints
-READY / NOT READY with what to do.
+  data          for every video of dataset_splits.json: phrase labels, kinematic features, HaMeR, the raw
+                video (the face is re-extracted from it); face_landmarker.task; a 150-frame test extraction
+  runs          checkpoints of 491-493 (for X) and of the old runs of the triage (+ their face folders)
+  models        every arm is BUILT and run forward + backward on a random batch (CPU), with stand-in
+                channel-name files for the cue folders that the pipeline builds later
+  --e2e         evaluate_phrase.py on run 488 (B+H, final split), validation: data loading + inference
+Writes unattended/state/vine/missing_files.txt (repo-relative paths) and prints READY / NOT READY.
 
-    python unattended/preflight.py --role z790 --e2e
-    python unattended/preflight.py --role vine --take-vine-arms   # (flag only matters for z790)
+    python unattended/preflight.py --e2e
 """
 import argparse
 import importlib
@@ -45,18 +43,20 @@ def rec(level, area, msg, fix=""):
 
 
 # ------------------------------------------------------------------------------------------- environment
-def check_env(role):
+def check_env():
     host = socket.gethostname()
-    exp = plan.HOSTNAMES[role]
-    rec("OK" if exp.lower() in host.lower() else "WARN", "host", f"hostname {host}, role {role}",
-        "" if exp.lower() in host.lower() else f"role {role} is meant for {exp}; continue only if that is intended")
+    ok = "vine" in host.lower()
+    rec("OK" if ok else "WARN", "host", f"hostname {host}",
+        "" if ok else f"this plan is meant for {plan.HOSTNAME}; fine if this is the machine you want to use")
     rec("OK", "python", f"{sys.executable} ({sys.version.split()[0]})")
-    for mod in ["numpy", "scipy", "sklearn", "cv2", "tqdm", "matplotlib", "seaborn"] + (["mediapipe"] if role == "z790" else []):
+    for mod in ["numpy", "scipy", "sklearn", "cv2", "tqdm", "matplotlib", "seaborn", "mediapipe"]:
         try:
             m = importlib.import_module(mod)
             rec("OK", "python", f"{mod} {getattr(m, '__version__', '')}")
         except Exception as e:  # noqa: BLE001
-            rec("FAIL", "python", f"{mod} cannot be imported ({e})", "activate the training environment (sign-env)")
+            rec("FAIL", "python", f"{mod} cannot be imported ({e})",
+                "activate the training environment (sign-env)"
+                + ("; mediapipe is needed for the face re-extraction (pip install mediapipe)" if mod == "mediapipe" else ""))
     try:
         import torch
         if torch.cuda.is_available():
@@ -79,15 +79,15 @@ def check_env(role):
     try:
         with open("/proc/meminfo") as f:
             mi = {l.split(":")[0]: int(l.split()[1]) for l in f}
-        rec("OK", "ram", f"{mi['MemTotal'] / 1024 ** 2:.0f} GB total, {mi['MemAvailable'] / 1024 ** 2:.0f} GB available")
+        rec("OK", "ram", f"{mi['MemTotal'] / 1024 ** 2:.0f} GB total, {mi['MemAvailable'] / 1024 ** 2:.0f} GB "
+            f"available, {os.cpu_count()} CPU threads")
     except Exception:  # noqa: BLE001
         pass
-    need = 60 if role == "z790" else 10
+    need = 60
     free = shutil.disk_usage(REPO).free / 1e9
     rec("OK" if free > need else ("WARN" if free > need / 2 else "FAIL"), "disk",
-        f"{free:.0f} GB free on the repo disk (plan: >= {need} GB"
-        + ("; the v4 re-extraction writes ~0.7 KB per frame)" if role == "z790" else ")"),
-        "" if free > need else "free some space")
+        f"{free:.0f} GB free on the repo disk (plan: >= {need} GB; the re-extraction and the new face folders "
+        "take roughly 25-40 GB for ~15 M frames)", "" if free > need else "free some space")
 
 
 def check_code():
@@ -100,14 +100,16 @@ def check_code():
     for path, token, what in [("train_phrase.py", "--selection-metric", "non-interactive training"),
                               ("train_phrase.py", "--keep-going", "keep-going on failed jobs"),
                               ("src/models.py", "class GroupedCueBranch", "cue_groups (arms C1 / C2)"),
-                              ("src/model_factory.py", "def resolve_cue_groups", "cue_groups (arms C1 / C2)")]:
+                              ("src/model_factory.py", "def resolve_cue_groups", "cue_groups (arms C1 / C2)"),
+                              ("data_processing/make_v4_streams.py", "NORM_DIR", "vine version of the scripts"),
+                              ("data_processing/make_head_stream_v0.py", "--from-v4", "vine version of the scripts")]:
         ok = has(path, token)
-        rec("OK" if ok else "FAIL", "code", f"{path}: {what}", "" if ok else "apply unattended.patch (git apply)")
-    for p in ["data_processing/make_head_stream_v0.py", "data_processing/make_neutral_face.py",
-              "data_processing/extract_face_v4.py", "data_processing/make_v4_streams.py",
-              "data_processing/stream_build_utils.py", "triage_old_arms.py", "compare_new_arms.py", "signal_check.py"]:
+        rec("OK" if ok else "FAIL", "code", f"{path}: {what}", "" if ok else "apply unattended_vine.patch (git apply)")
+    for p in ["data_processing/make_neutral_face.py", "data_processing/extract_face_v4.py",
+              "data_processing/stream_build_utils.py", "data_processing/normalize_face_keypoints_v2.py",
+              "triage_old_arms.py", "compare_new_arms.py", "signal_check.py"]:
         if not os.path.exists(p):
-            rec("FAIL", "code", f"{p} missing", "apply unattended.patch")
+            rec("FAIL", "code", f"{p} missing", "apply unattended_vine.patch")
 
 
 # ------------------------------------------------------------------------------------------- data
@@ -119,22 +121,24 @@ def npy_len(path):
         return None
 
 
-def check_data(role, take_vine):
+def missing_list_path():
+    return os.path.join(plan.state_dir(), "missing_files.txt")
+
+
+def check_data(skip_extract_test):
     import stream_build_utils as U
+    from extract_face_v4 import find_model, video_path
     splits = U.split_videos()
     sizes = {k: len(v) for k, v in splits.items()}
-    rec("OK" if sizes == {"train": 529, "val": 14, "test": 17} else "WARN", "data",
-        f"dataset_splits.json: {sizes}",
-        "" if sizes == {"train": 529, "val": 14, "test": 17} else "expected the final split 529 / 14 / 17")
-    arms = plan.role_arms(role, None, take_vine)
-    need_v3 = any(plan.FACE_V3 in plan.arm_specs()[a]["needs"] or a in ("E",) for a in arms)
+    final = sizes == {"train": 529, "val": 14, "test": 17}
+    rec("OK" if final else "WARN", "data", f"dataset_splits.json: {sizes}",
+        "" if final else "expected the final split 529 / 14 / 17 (git pull?)")
     missing = []
     for split, vids in splits.items():
-        bad = {"labels": [], "kinematic": [], "hamer": [], "face_v3": [], "face_v3_length": []}
+        bad = {"labels": [], "kinematic": [], "hamer": [], "raw video": []}
         for v in vids:
             lab = os.path.join("processed_data/BIO_tags_phrase_v2", v + ".npy")
-            T = npy_len(lab) if os.path.exists(lab) else None
-            if T is None:
+            if npy_len(lab) is None:
                 bad["labels"].append(v)
                 missing.append(lab)
             for key, p in (("kinematic", f"processed_data/kinematic_features/{v}.pt"),
@@ -142,73 +146,60 @@ def check_data(role, take_vine):
                 if not os.path.exists(p):
                     bad[key].append(v)
                     missing.append(p)
-            if need_v3:
-                fp = os.path.join(plan.FACE_V3, v + ".npy")
-                if not os.path.exists(fp):
-                    bad["face_v3"].append(v)
-                    missing += [fp, os.path.join(plan.FACE_V3, "_detection", v + ".npy")]
-                elif T is not None and npy_len(fp) != T:
-                    bad["face_v3_length"].append(v)
+            if video_path(v) is None:
+                bad["raw video"].append(v)
+                missing.append(os.path.join(U.RAW_VIDEO_DIR, U.stem_of(v) + ".mp4"))
         n = len(vids)
-        worst = max(len(x) for k, x in bad.items() if k != "face_v3_length")
-        msg = (f"{split}: {n - worst}/{n} videos have every input"
-               + "".join(f"; {k} missing for {len(x)}" for k, x in bad.items() if x and k != "face_v3_length"))
-        if bad["face_v3_length"]:
-            msg += (f"; {len(bad['face_v3_length'])} v3 face files differ in length from the labels (the loader skips "
-                    "them, for the reference too -- same videos either way)")
-        rec("OK" if worst == 0 else "FAIL", "data", msg,
-            "" if worst == 0 else f"copy the missing files from the other machine (list: {missing_list_path(role)})")
-    if role == "z790":
-        vids = U.all_split_videos()
-        crop = [v for v in vids if U.find_file(plan.CROP_V3, v) is None]
-        rec("OK" if not crop else "WARN", "data", f"v3 crop files (head stream v0): {len(vids) - len(crop)}/{len(vids)}",
-            "" if not crop else "arm A0 trains on fewer videos than the reference; copy processed_data/face_keypoints_crop")
-        from extract_face_v4 import find_model, video_path
-        vid_missing = [v for v in vids if video_path(v) is None]
-        rec("OK" if not vid_missing else ("WARN" if len(vid_missing) < len(vids) else "FAIL"), "data",
-            f"raw videos for the v4 re-extraction: {len(vids) - len(vid_missing)}/{len(vids)}",
-            "" if not vid_missing else "without them the v4 arms (A1, B, C1, C2) lose those videos")
-        m = find_model("face_landmarker.task")
-        rec("OK" if m else "FAIL", "data", f"face_landmarker.task: {m or 'not found'}",
-            "" if m else "put the MediaPipe face landmarker model (used for v3) in the repo root")
-        done = sum(1 for v in vids if os.path.exists(os.path.join(plan.FACE_V4, v + ".npy")))
-        rec("OK", "data", f"v4 re-extraction progress: {done}/{len(vids)} videos")
-    os.makedirs(plan.state_dir(role), exist_ok=True)
-    with open(missing_list_path(role), "w") as f:
+        worst = max(len(x) for x in bad.values())
+        msg = f"{split}: {n - worst}/{n} videos have every input" + "".join(
+            f"; {k} missing for {len(x)}" + (f" ({', '.join(x[:4])}{', ...' if len(x) > 4 else ''})" if x else "")
+            for k, x in bad.items() if x)
+        lvl = "OK" if worst == 0 else ("WARN" if worst <= max(1, 0.06 * n) and split == "train" else "FAIL")
+        rec(lvl, "data", msg, "" if worst == 0 else
+            "the loader skips those videos for EVERY arm (R included), so the arms stay comparable with each "
+            "other, but not with the z790 runs; list: " + missing_list_path())
+    m = find_model("face_landmarker.task")
+    rec("OK" if m else "FAIL", "data", f"face_landmarker.task: {m or 'not found'}",
+        "" if m else "put the MediaPipe face landmarker model in the repo root (the one used for the face "
+                     "extractions; https://storage.googleapis.com/mediapipe-models/face_landmarker/"
+                     "face_landmarker/float16/1/face_landmarker.task)")
+    vids = U.all_split_videos()
+    done = sum(1 for v in vids if os.path.exists(os.path.join(plan.FACE_V4, v + ".npy")))
+    rec("OK", "data", f"face re-extraction progress: {done}/{len(vids)} videos")
+    if m and not skip_extract_test:
+        r = subprocess.run([sys.executable, "data_processing/extract_face_v4.py", "--check", "--workers", "1"],
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=1800)
+        out = (r.stdout + r.stderr).strip().splitlines()
+        line = next((l for l in reversed(out) if l.startswith("CHECK")), out[-1] if out else "no output")
+        rec("OK" if r.returncode == 0 else "FAIL", "data", f"test extraction (150 frames): {line}",
+            "" if r.returncode == 0 else "the face re-extraction does not work here:\n" + "\n".join(out[-8:]))
+    with open(missing_list_path(), "w") as f:
         f.write("\n".join(sorted(set(missing))) + ("\n" if missing else ""))
 
 
-def missing_list_path(role):
-    return os.path.join(plan.STATE_ROOT, role, "missing_files.txt")
-
-
-def check_runs(role):
-    have = [r for r in plan.REFERENCE_RUNS if plan.run_done(r)]
-    lvl = "OK" if len(have) == 3 else ("FAIL" if role == "z790" else "WARN")
-    rec(lvl, "runs", f"reference runs 491-493 here: {len(have)}/3",
-        "" if len(have) == 3 else "git pull the checkpoints (saved_models_phrase/, experiments_phrase/)"
-        + ("" if role == "z790" else "; vine compares against its own reference R anyway"))
-    if role == "vine":
-        import triage_old_arms as T
-        absent, nodata = [], []
-        for _, prefixes, _ in T.REFERENCES + T.ARMS:
-            for p in prefixes:
-                run = f"{T.M}-{p}"
-                hp = os.path.join(plan.EXP_DIR, run, "hyperparameters.json")
-                if not (os.path.exists(hp) and os.path.exists(os.path.join(plan.MODEL_DIR, run + ".pth"))):
-                    absent.append(run)
-                    continue
-                with open(hp) as f:
-                    cfg = json.load(f)
-                fd = cfg.get("face_dir")
-                if cfg.get("use_face_keypoints") and fd and not os.path.isdir(fd):
-                    nodata.append(f"{run} ({fd})")
-        rec("OK" if not absent else "WARN", "triage", f"old runs with config + checkpoint: "
-            f"{sum(len(p) for _, p, _ in T.REFERENCES + T.ARMS) - len(absent)}"
-            f"/{sum(len(p) for _, p, _ in T.REFERENCES + T.ARMS)}" + (f"; absent: {absent}" if absent else ""),
-            "" if not absent else "git pull (the old checkpoints are in the repo); absent runs are skipped")
-        rec("OK" if not nodata else "WARN", "triage", "face folders of the old runs" +
-            (f" missing: {nodata}" if nodata else " present"), "" if not nodata else "those runs are skipped")
+def check_runs():
+    have = [p for p in plan.Z790_REFERENCE if plan.run_done(f"{plan.MODEL}-{p}")]
+    rec("OK" if len(have) == 3 else "WARN", "runs", f"z790 checkpoints 491-493 here: {len(have)}/3 (for X)",
+        "" if len(have) == 3 else "git pull (saved_models_phrase/, experiments_phrase/); without them X is skipped")
+    import triage_old_arms as T
+    absent, nodata = [], []
+    total = sum(len(p) for _, p, _ in T.REFERENCES + T.ARMS)
+    for _, prefixes, _ in T.REFERENCES + T.ARMS:
+        for p in prefixes:
+            run = f"{T.M}-{p}"
+            hp = os.path.join(plan.EXP_DIR, run, "hyperparameters.json")
+            if not (os.path.exists(hp) and os.path.exists(os.path.join(plan.MODEL_DIR, run + ".pth"))):
+                absent.append(run)
+                continue
+            with open(hp) as f:
+                cfg = json.load(f)
+            fd = cfg.get("face_dir")
+            if cfg.get("use_face_keypoints") and fd and not os.path.isdir(fd):
+                nodata.append(f"{run} ({fd})")
+    rec("OK" if not absent else "WARN", "triage", f"old runs with config + checkpoint: {total - len(absent)}/{total}"
+        + (f"; absent: {absent}" if absent else ""), "" if not absent else "git pull; absent runs are skipped")
+    rec("OK" if not nodata else "WARN", "triage", "face folders of the old runs" +
+        (f" missing: {nodata}" if nodata else " present"), "" if not nodata else "those runs are skipped")
 
 
 # ------------------------------------------------------------------------------------------- models
@@ -219,7 +210,7 @@ STANDIN_NAMES = {
 }
 
 
-def check_models(role, take_vine):
+def check_models():
     try:
         import torch
         from src.model_factory import build_model_kwargs, call_model
@@ -229,8 +220,8 @@ def check_models(role, take_vine):
     specs = plan.arm_specs()
     tmp = tempfile.mkdtemp(prefix="preflight_cues_")
     try:
-        for code in plan.role_arms(role, None, take_vine):
-            e = plan.build_entry(code, specs[code], plan.SLOTS[role][code], plan.SEEDS[0])
+        for code in plan.all_arms():
+            e = plan.build_entry(code, specs[code], plan.SLOTS[code], plan.SEEDS[0])
             cd = e.get("cue_dir")
             if e.get("use_cue_features") and not os.path.exists(os.path.join(cd, "_names.json")):
                 sd = os.path.join(tmp, code)
@@ -259,44 +250,39 @@ def check_models(role, take_vine):
 
 
 def check_e2e():
-    if not plan.run_done("multistream_bilstm-491"):
-        rec("WARN", "e2e", "run 491 is not here, end-to-end test skipped")
+    run = f"{plan.MODEL}-488"
+    if not plan.run_done(run):
+        rec("WARN", "e2e", f"{run} is not here (git pull), end-to-end test skipped")
         return
-    cmd = [sys.executable, "evaluate_phrase.py", "--model", "multistream_bilstm", "--prefixes", "491",
-           "--split", "val"]
+    cmd = [sys.executable, "evaluate_phrase.py", "--model", plan.MODEL, "--prefixes", "488", "--split", "val"]
     print("          running: " + " ".join(cmd), flush=True)
     r = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=3600)
     tail = "\n".join((r.stdout + r.stderr).strip().splitlines()[-6:])
     ok = r.returncode == 0 and "Skipped" not in r.stdout and "Frame F1" in r.stdout
-    rec("OK" if ok else "FAIL", "e2e", "evaluate_phrase.py on 491 (val): " + ("ok" if ok else "FAILED"),
-        "" if ok else "see the output below; the data or code is not ready\n" + tail)
+    rec("OK" if ok else "FAIL", "e2e", f"evaluate_phrase.py on {run} (B+H, val): " + ("ok" if ok else "FAILED"),
+        "" if ok else "the data or code is not ready:\n" + tail)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--role", choices=["z790", "vine"], default=plan.detect_role())
-    ap.add_argument("--take-vine-arms", action="store_true")
-    ap.add_argument("--e2e", action="store_true", help="also evaluate run 491 on validation (1-3 min)")
+    ap.add_argument("--e2e", action="store_true", help="also evaluate run 488 on validation (1-3 min)")
     ap.add_argument("--no-models", action="store_true", help="skip the model build test")
+    ap.add_argument("--no-extract-test", action="store_true", help="skip the 150-frame test extraction")
     args = ap.parse_args()
-    if args.role is None:
-        ap.error("cannot tell the role from the hostname: pass --role z790 or --role vine")
-    print(f"PREFLIGHT {args.role} on {socket.gethostname()}\n")
-    check_env(args.role)
+    print(f"PREFLIGHT on {socket.gethostname()}\n")
+    check_env()
     check_code()
-    check_data(args.role, args.take_vine_arms)
-    check_runs(args.role)
+    check_data(args.no_extract_test)
+    check_runs()
     if not args.no_models:
-        check_models(args.role, args.take_vine_arms)
+        check_models()
     if args.e2e:
         check_e2e()
     print("\nPLAN")
-    plan.cmd_show(argparse.Namespace(role=args.role, take_vine_arms=args.take_vine_arms))
-    n_runs = sum(len(plan.run_names(args.role, c)) for c in plan.role_arms(args.role, None, args.take_vine_arms))
-    todo = sum(1 for c in plan.role_arms(args.role, None, args.take_vine_arms)
-               for r in plan.run_names(args.role, c) if not plan.run_done(r))
-    print(f"  {todo} of {n_runs} runs still to train, ~{2 * todo} GPU hours (about 2 h per run)"
-          + ("; the v4 re-extraction runs on the CPU at the same time" if args.role == "z790" else ""))
+    plan.cmd_show(argparse.Namespace())
+    todo = sum(1 for c in plan.all_arms() for r in plan.run_names(c) if not plan.run_done(r))
+    print(f"  {todo} runs still to train, ~{2 * todo} GPU hours (about 2 h per run), plus the face re-extraction "
+          "on the CPU (BH trains meanwhile)")
     fails = [r for r in RESULTS if r[0] == "FAIL"]
     warns = [r for r in RESULTS if r[0] == "WARN"]
     print()

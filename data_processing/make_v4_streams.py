@@ -23,6 +23,10 @@ Outputs
                                                  (gaps as above). cue_groups [["head_", ...], ["bs_", ...]]
                                                  gives each group its own encoder.
   processed_data/face_keypoints_frontal_v4/<vid>.npy  (T, 83, 2) float32 + _detection/ (drop-in face_dir)
+  processed_data/face_keypoints_normalized_v4/<vid>.npy  (T, 83, 2) float32 + _detection/: the same 83 points
+                                                 WITHOUT frontalization, normalized exactly like v3 (the v4
+                                                 detection is the v3 head-crop procedure, so this is the v3 face
+                                                 re-extracted on this machine; the face_dir of the reference)
   processed_data/face_v4/_head_raw/<vid>.npy     (T, 9) float32 for analyses (signal_check.py): yaw, pitch,
                                                  roll, x, y, log_scale, and the same three angles from
                                                  MediaPipe's transformation matrix (cross-check); NaN where
@@ -50,6 +54,7 @@ V4_DIR = "processed_data/face_v4"
 HEAD_DIR = "processed_data/cues_head_v4"
 HEAD_BLEND_DIR = "processed_data/cues_head_blend_v4"
 FRONTAL_DIR = "processed_data/face_keypoints_frontal_v4"
+NORM_DIR = "processed_data/face_keypoints_normalized_v4"
 RIGID = [1, 4, 5, 6, 168, 195, 197, 127, 234, 356, 454, 33, 133, 263, 362]
 HEAD_NAMES = ["head_yaw", "head_pitch", "head_roll", "head_x", "head_y", "head_size", "head_detected"]
 RAW_NAMES = ["yaw", "pitch", "roll", "x", "y", "log_scale", "mp_yaw", "mp_pitch", "mp_roll"]
@@ -127,7 +132,8 @@ def median_center(x, good):
 
 # ------------------------------------------------------------------------------------------- per video
 def pass1(job):
-    vid, v4_dir, tmp_dir, sample_n, is_train, idx_map, bs_names = job
+    vid, v4_dir, tmp_dir, sample_n, is_train, idx_map, bs_names, out_front, out_norm = job
+    from normalize_face_keypoints_v2 import normalize
     p = os.path.join(v4_dir, vid + ".npy")
     if not os.path.exists(p):
         return vid, {"status": "not_extracted"}, None
@@ -194,8 +200,21 @@ def pass1(job):
     bs = U.fill_gaps(np.where(good[:, None], blend[:, keep], 0.0), good, max_gap=25).astype(np.float32)
     np.save(os.path.join(tmp_dir, f"{vid}_head.npy"), head)
     np.save(os.path.join(tmp_dir, f"{vid}_good.npy"), good)
-    np.save(os.path.join(tmp_dir, f"{vid}_bs.npy"), bs)
-    np.save(os.path.join(tmp_dir, f"{vid}_frontal.npy"), frontal.astype(np.float32))
+    np.save(os.path.join(tmp_dir, f"{vid}_bs.npy"), bs.astype(np.float16))
+    # face folders (normalization is per video): frontalized, and plain (= v3 procedure)
+    info["frontal_written"] = info["normalized_written"] = False
+    if good.any():
+        out, fdet, _ = normalize(frontal, 1.0, 1.0, roll_align=True, scale_mode="video", detected=good)
+        if out is not None:
+            U.save_atomic(os.path.join(out_front, vid + ".npy"), out.astype(np.float32))
+            np.save(os.path.join(out_front, "_detection", vid + ".npy"), fdet)
+            info["frontal_written"] = True
+    if det.any():
+        out, ndet, _ = normalize(P[:, :83], 1.0, 1.0, roll_align=True, scale_mode="video", detected=det)
+        if out is not None:
+            U.save_atomic(os.path.join(out_norm, vid + ".npy"), out.astype(np.float32))
+            np.save(os.path.join(out_norm, "_detection", vid + ".npy"), ndet)
+            info["normalized_written"] = True
     os.makedirs(os.path.join(v4_dir, "_head_raw"), exist_ok=True)
     U.save_atomic(os.path.join(v4_dir, "_head_raw", vid + ".npy"), head_raw)
     sample = (U.sample_rows(head, good, sample_n, seed=zlib.crc32(vid.encode()))
@@ -204,23 +223,15 @@ def pass1(job):
 
 
 def pass2(job):
-    vid, tmp_dir, scales, out_head, out_hb, out_front = job
-    from normalize_face_keypoints_v2 import normalize
+    vid, tmp_dir, scales, out_head, out_hb = job
     head = np.load(os.path.join(tmp_dir, f"{vid}_head.npy"))
     good = np.load(os.path.join(tmp_dir, f"{vid}_good.npy"))
-    bs = np.load(os.path.join(tmp_dir, f"{vid}_bs.npy"))
-    F = np.load(os.path.join(tmp_dir, f"{vid}_frontal.npy"))
+    bs = np.load(os.path.join(tmp_dir, f"{vid}_bs.npy")).astype(np.float32)
     h = np.clip(head / scales[None], -CLIP, CLIP)
     h = np.concatenate([h, good[:, None].astype(np.float32)], axis=1)
     U.save_atomic(os.path.join(out_head, vid + ".npy"), h.astype(np.float16))
     U.save_atomic(os.path.join(out_hb, vid + ".npy"), np.concatenate([h, bs], axis=1).astype(np.float16))
-    if good.any():
-        out, det, _ = normalize(F, 1.0, 1.0, roll_align=True, scale_mode="video", detected=good)
-        if out is not None:
-            U.save_atomic(os.path.join(out_front, vid + ".npy"), out.astype(np.float32))
-            np.save(os.path.join(out_front, "_detection", vid + ".npy"), det)
-            return vid, True
-    return vid, False
+    return vid
 
 
 def main():
@@ -229,13 +240,14 @@ def main():
     ap.add_argument("--head-dir", default=HEAD_DIR)
     ap.add_argument("--head-blend-dir", default=HEAD_BLEND_DIR)
     ap.add_argument("--frontal-dir", default=FRONTAL_DIR)
+    ap.add_argument("--normalized-dir", default=NORM_DIR)
     ap.add_argument("--split-file", default=U.SPLIT_FILE)
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     ap.add_argument("--samples-per-video", type=int, default=3000)
     ap.add_argument("--overwrite", action="store_true")
     args = ap.parse_args()
 
-    outs = (args.head_dir, args.head_blend_dir, args.frontal_dir)
+    outs = (args.head_dir, args.head_blend_dir, args.frontal_dir, args.normalized_dir)
     if all(os.path.exists(os.path.join(d, "_SOURCE.txt")) and not os.path.exists(os.path.join(d, "_INCOMPLETE"))
            for d in outs) and not args.overwrite:
         print("v4 streams are complete already (use --overwrite to rebuild)")
@@ -257,12 +269,14 @@ def main():
     for d in outs:
         U.mark_incomplete(d)
     os.makedirs(os.path.join(args.frontal_dir, "_detection"), exist_ok=True)
+    os.makedirs(os.path.join(args.normalized_dir, "_detection"), exist_ok=True)
     tmp_dir = os.path.join(args.head_dir, "_tmp")
     os.makedirs(tmp_dir, exist_ok=True)
     splits = U.split_videos(args.split_file)
     train = set(splits.get("train", []))
     vids = U.all_split_videos(args.split_file)
-    jobs = [(v, args.v4_dir, tmp_dir, args.samples_per_video, v in train, idx_map, bs_names) for v in vids]
+    jobs = [(v, args.v4_dir, tmp_dir, args.samples_per_video, v in train, idx_map, bs_names,
+             args.frontal_dir, args.normalized_dir) for v in vids]
     report, samples = {}, []
     with mproc.get_context("spawn").Pool(args.workers) as pool:
         for i, (vid, info, sample) in enumerate(pool.imap_unordered(pass1, jobs), 1):
@@ -276,14 +290,13 @@ def main():
         return 2
     scales = U.robust_scale(np.concatenate(samples, axis=0))
     ok = [v for v in vids if report[v]["status"] in ("ok", "too_few_detections")]
-    n_front = 0
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     with mproc.get_context("spawn").Pool(args.workers) as pool:
-        jobs2 = [(v, tmp_dir, scales, args.head_dir, args.head_blend_dir, args.frontal_dir) for v in ok]
-        for i, (vid, wrote_front) in enumerate(pool.imap_unordered(pass2, jobs2), 1):
-            n_front += int(wrote_front)
+        jobs2 = [(v, tmp_dir, scales, args.head_dir, args.head_blend_dir) for v in ok]
+        for i, _ in enumerate(pool.imap_unordered(pass2, jobs2), 1):
             if i % 100 == 0 or i == len(ok):
                 print(f"  pass 2: {i}/{len(ok)}", flush=True)
+    n_front = sum(1 for v in ok if report[v].get("frontal_written"))
+    n_norm = sum(1 for v in ok if report[v].get("normalized_written"))
     head_names = HEAD_NAMES
     bs_keep = [f"bs_{n}" for n in bs_names if n != "_neutral"]
     U.write_json(os.path.join(args.head_dir, "_names.json"), head_names)
@@ -303,7 +316,7 @@ def main():
     summ = {k: round(float(np.median([c[k] for c in corr if k in c])), 3) for k in ("yaw", "pitch", "roll")
             if any(k in c for c in corr)}
     not_ok = {v: r["status"] for v, r in report.items() if r["status"] != "ok"}
-    print(f"wrote {len(ok)} head / head+blend files, {n_front} frontalized face files")
+    print(f"wrote {len(ok)} head / head+blend files, {n_front} frontalized and {n_norm} normalized face files")
     print(f"median |corr| of the fitted angles with MediaPipe's matrix angles: {summ}")
     if not_ok:
         print(f"{len(not_ok)} videos not ok, e.g. {list(not_ok.items())[:5]}")

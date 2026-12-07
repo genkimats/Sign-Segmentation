@@ -3,9 +3,10 @@ compare_new_arms.py -- the new encoder arms of the unattended run (unattended/pl
 model, with the metrics and intervals of the thesis.
 
 Reads saved predictions (evaluate_phrase.py --save-predictions, val AND test) of every finished run of the
-role's arms, plus the reference group:
-  z790        REF = multistream_bilstm 491-493 (final split, proposed, trained on z790)
-  vine-B660   R   = the same recipe retrained on vine-B660 (700-702); REF too if its predictions exist here
+arms in unattended/plan.py (all trained on vine-B660), with
+  R   = the proposed recipe trained on vine-B660 on the face re-extracted there (700-702): the reference
+  BH  = B+H without the face stream (727-729): R - BH is the face effect on this machine
+  X   = the z790 checkpoints 491-493 evaluated on vine's re-extracted face (791-793, no training)
 
 Metrics (frame_f1_stats.py definitions, so the numbers match the slides)
   boundary F1     phrase starts within +-5 frames (+-0.1 s), peak picking + threshold tuned on validation
@@ -18,11 +19,11 @@ Every difference (arm minus comparison group): paired bootstrap over test videos
 seeds also resampled (videos + seeds); exact permutation p over seeds (3 vs 3: smallest p = .10).
 Written as  +.012 (95% CI: -.004 to +.028).
 
-Output: evaluation_phrase/auto_compare/<role>/compare_summary.txt and compare_runs.csv
+Output: evaluation_phrase/auto_compare/vine/compare_summary.txt and compare_runs.csv
 
-    python compare_new_arms.py --role z790
-    python compare_new_arms.py --role vine
-    python compare_new_arms.py --groups "A1=multistream_bilstm-603,multistream_bilstm-604" --reference REF   # ad hoc
+    python compare_new_arms.py
+    python compare_new_arms.py --groups "R=multistream_bilstm-700,multistream_bilstm-701" "A1=multistream_bilstm-715"
+        (ad hoc: every group minus the first)
 """
 import argparse
 import csv
@@ -91,23 +92,17 @@ def load_group(runs):
     return got, missing
 
 
-def role_groups(role, take_vine_arms):
+def plan_groups():
     import plan
-    groups = {}
-    ref_label, ref_runs = plan.ROLE_REFERENCE[role]
-    if role == "vine":
-        groups["R"] = plan.run_names("vine", "R")
-    groups["REF"] = list(plan.REFERENCE_RUNS)
-    for code in plan.role_arms(role, None, take_vine_arms):
-        if code != "R":
-            groups[code] = plan.run_names(role, code)
-    return groups, plan.CONTRASTS, plan.arm_specs()
+    groups = {c: plan.run_names(c) for c in ["R", "BH"] + [a for a in plan.all_arms() if a not in ("R", "BH")]}
+    groups[plan.ALIAS_CODE] = plan.run_names(plan.ALIAS_CODE)
+    descs = {c: s["desc"] for c, s in plan.arm_specs().items()}
+    descs[plan.ALIAS_CODE] = "491-493 (trained on z790) evaluated on vine's re-extracted face"
+    return groups, plan.CONTRASTS, descs
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--role", choices=["z790", "vine"], default=None)
-    ap.add_argument("--take-vine-arms", action="store_true")
     ap.add_argument("--groups", nargs="*", default=None,
                     help='ad hoc groups "NAME=run1,run2,..." (instead of --role); the first is the reference')
     ap.add_argument("--n-boot", type=int, default=10000)
@@ -124,12 +119,8 @@ def main():
         contrasts = [(n, names[0]) for n in names[1:]]
         tag = "adhoc"
     else:
-        if args.role is None:
-            ap.error("pass --role or --groups")
-        groups, contrasts, specs = role_groups(args.role, args.take_vine_arms)
-        descs = {c: s["desc"] for c, s in specs.items()}
-        descs["REF"] = "proposed, final split (491-493, z790)"
-        tag = args.role
+        groups, contrasts, descs = plan_groups()
+        tag = "vine"
     out_dir = args.out_dir or os.path.join("evaluation_phrase", "auto_compare", tag)
     os.makedirs(out_dir, exist_ok=True)
 

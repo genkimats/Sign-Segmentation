@@ -8,6 +8,8 @@ stream sees the head through a few pose points. This file gives the head its own
 Input : processed_data/face_keypoints_crop/<doc>_1a1.npy (or <doc>_A.npy)   (T, 83, 3) from
         extract_face_keypoints_crop.py: x / width, y / height (full frame), z * crop width / width;
         undetected frames are zero; _detection/<same name>.npy (T,) bool
+   or : --from-v4 processed_data/face_v4 (extract_face_v4.py): the same 83 points (first 83 columns), already in
+        pixels -- the same procedure, so the same features (used on vine-B660, which has no v3 crop files)
 Output: processed_data/cues_head_v0/<doc>_A.npy  (T, 9) float16, + _names.json, _scales.json, _report.json
 
 Channels (per frame, from the 83 saved points; MediaPipe 33 / 263 outer eye corners, 133 / 362 inner,
@@ -25,6 +27,7 @@ Every channel except head_detected minus its video median (over detected frames)
 channel from the TRAINING videos only (1.4826 x median |value|, _scales.json) and clipped to +-8.
 
     python data_processing/make_head_stream_v0.py --workers 8
+    python data_processing/make_head_stream_v0.py --from-v4 processed_data/face_v4 --workers 8
 """
 import argparse
 import json
@@ -94,19 +97,38 @@ def center(feats, good, iod_med):
     return U.fill_gaps(f, good, max_gap=25)
 
 
+def load_v4(v4_dir, vid):
+    """(T, 83, 3) pixels (x, y, z = MediaPipe z x crop width) and detection from extract_face_v4.py."""
+    p = os.path.join(v4_dir, vid + ".npy")
+    if not os.path.exists(p):
+        return None, None
+    rel = np.load(p)[:, :len(SAVED_FACE_INDICES)].astype(np.float64)
+    origin = np.load(os.path.join(v4_dir, "_origin", vid + ".npy")).astype(np.float64)
+    det = np.load(os.path.join(v4_dir, "_detection", vid + ".npy")).astype(bool)
+    raw = rel + origin[:, None]
+    raw[~det] = 0.0
+    return raw, det
+
+
 def pass1(job):
-    vid, in_dir, tmp_dir, sample_n, is_train = job
-    src = U.find_file(in_dir, vid)
-    if src is None:
-        return vid, {"status": "no_crop_file"}, None
-    raw = np.load(src)
-    if raw.ndim != 3 or raw.shape[1] != len(SAVED_FACE_INDICES) or raw.shape[2] < 3:
-        return vid, {"status": f"bad_shape {raw.shape}"}, None
-    dp = U.find_file(in_dir, vid, "_detection")
-    det = np.load(dp).astype(bool)[:len(raw)] if dp else np.any(raw.reshape(len(raw), -1) != 0, axis=1)
-    if len(det) < len(raw):
-        det = np.r_[det, np.zeros(len(raw) - len(det), bool)]
-    (w, h), size_ok = U.frame_size(vid)
+    vid, in_dir, tmp_dir, sample_n, is_train, from_v4 = job
+    if from_v4:
+        raw, det = load_v4(in_dir, vid)
+        if raw is None:
+            return vid, {"status": "not_extracted"}, None
+        (w, h), size_ok = (1.0, 1.0), True                      # already pixels
+    else:
+        src = U.find_file(in_dir, vid)
+        if src is None:
+            return vid, {"status": "no_crop_file"}, None
+        raw = np.load(src)
+        if raw.ndim != 3 or raw.shape[1] != len(SAVED_FACE_INDICES) or raw.shape[2] < 3:
+            return vid, {"status": f"bad_shape {raw.shape}"}, None
+        dp = U.find_file(in_dir, vid, "_detection")
+        det = np.load(dp).astype(bool)[:len(raw)] if dp else np.any(raw.reshape(len(raw), -1) != 0, axis=1)
+        if len(det) < len(raw):
+            det = np.r_[det, np.zeros(len(raw) - len(det), bool)]
+        (w, h), size_ok = U.frame_size(vid)
     feats, good, iod_med = head_features(raw, det, w, h)
     info = {"status": "ok", "frames": int(len(raw)), "detected": round(float(good.mean()), 4),
             "median_iod_px": round(iod_med, 2) if good.any() else None, "frame_size": [w, h],
@@ -135,6 +157,8 @@ def pass2(job):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--in-dir", default=IN_DIR)
+    ap.add_argument("--from-v4", default=None, metavar="DIR",
+                    help="read the 83 points from the v4 re-extraction (e.g. processed_data/face_v4) instead")
     ap.add_argument("--out-dir", default=OUT_DIR)
     ap.add_argument("--split-file", default=U.SPLIT_FILE)
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
@@ -146,8 +170,10 @@ def main():
             not os.path.exists(os.path.join(args.out_dir, "_INCOMPLETE")) and not args.overwrite:
         print(f"{args.out_dir} is complete already (use --overwrite to rebuild)")
         return 0
+    if args.from_v4:
+        args.in_dir = args.from_v4
     if not os.path.isdir(args.in_dir):
-        print(f"ERROR: {args.in_dir} not found (run extract_face_keypoints_crop.py first)")
+        print(f"ERROR: {args.in_dir} not found (run extract_face_keypoints_crop.py or extract_face_v4.py first)")
         return 2
     U.mark_incomplete(args.out_dir)
     tmp_dir = os.path.join(args.out_dir, "_unscaled")
@@ -155,7 +181,7 @@ def main():
     splits = U.split_videos(args.split_file)
     train = set(splits.get("train", []))
     vids = U.all_split_videos(args.split_file)
-    jobs = [(v, args.in_dir, tmp_dir, args.samples_per_video, v in train) for v in vids]
+    jobs = [(v, args.in_dir, tmp_dir, args.samples_per_video, v in train, bool(args.from_v4)) for v in vids]
     report, samples = {}, []
     with mproc.get_context("spawn").Pool(args.workers) as pool:
         for i, (vid, info, sample) in enumerate(pool.imap_unordered(pass1, jobs), 1):
@@ -176,7 +202,8 @@ def main():
     U.write_json(os.path.join(args.out_dir, "_names.json"), NAMES)
     U.write_json(os.path.join(args.out_dir, "_scales.json"),
                  {"channels": NAMES[:-1], "scales": [float(s) for s in scales], "clip": CLIP,
-                  "fitted_on": "train split detected frames", "split_file": args.split_file})
+                  "fitted_on": "train split detected frames", "split_file": args.split_file,
+                  "source": args.in_dir})
     U.write_json(os.path.join(args.out_dir, "_report.json"), report)
     shutil.rmtree(tmp_dir, ignore_errors=True)
     missing = sorted(v for v in vids if not report[v]["status"].startswith(("ok", "no_face")))
