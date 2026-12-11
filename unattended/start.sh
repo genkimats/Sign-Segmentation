@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Start / stop the unattended pipeline (unattended/run_all.sh) on vine-B660, in the background.
+# Start / stop an unattended pipeline in the background.
+#   vine (default): unattended/run_all.sh   -- the encoder arms on vine-B660
+#   z790          : unattended/run_z790.sh  -- the early-fusion arms on z790 (first argument "z790")
 #
 #   conda activate sign-env
-#   bash unattended/start.sh                       # start (never asks for a password)
+#   bash unattended/start.sh [z790]                # start (never asks for a password)
 #   bash unattended/start.sh --install-autorestart # recommended: cron restarts it after a reboot, and within
 #                                                  # 30 min if it ever stops before it has finished
 #   bash unattended/start.sh --status              # where is it?  (= cat unattended/state/vine/STATUS.md)
@@ -18,20 +20,25 @@
 set -u
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO" || exit 2
-STATE="unattended/state/vine"
-LOGS="unattended/logs/vine"
+ROLE=vine; RUNNER=unattended/run_all.sh
+case "${1:-}" in
+  z790) ROLE=z790; RUNNER=unattended/run_z790.sh; shift;;
+  vine) shift;;
+esac
+STATE="unattended/state/$ROLE"
+LOGS="unattended/logs/$ROLE"
 mkdir -p "$STATE" "$LOGS"
+if [ "$ROLE" = z790 ]; then CRON_TAG="unattended/start.sh z790"; else CRON_TAG="unattended/start.sh"; fi
 
 ACTION=start; FORCE=0; ARGS=()
 for a in "$@"; do
   case "$a" in
-    vine) ;;                                       # accepted for compatibility with the earlier version
     --stop) ACTION=stop;;
     --status) ACTION=status;;
     --install-autorestart|--install-reboot-resume) ACTION=install;;
     --remove-autorestart|--remove-reboot-resume) ACTION=remove;;
     --force) FORCE=1;;
-    --no-triage) ARGS+=("$a");;
+    --no-triage|--no-v4) ARGS+=("$a");;
     *) echo "unknown option: $a (see the top of unattended/start.sh)"; exit 2;;
   esac
 done
@@ -48,7 +55,7 @@ running_pid() {      # the pipeline's pid: from the pid file, else by its comman
   local p=""
   [ -f "$STATE/pid" ] && p="$(cat "$STATE/pid")"
   if [ -n "$p" ] && kill -0 "$p" 2>/dev/null; then echo "$p"; return 0; fi
-  p="$(pgrep -o -f 'unattended/run_all.sh' 2>/dev/null)"
+  p="$(pgrep -o -f "$RUNNER" 2>/dev/null)"
   [ -n "$p" ] && { echo "$p"; return 0; }
   return 1
 }
@@ -61,13 +68,22 @@ suspend_state() {
   fi
 }
 
+my_cron_lines() {     # this role's lines of the crontab
+  if [ "$ROLE" = z790 ]; then crontab -l 2>/dev/null | grep -F "$CRON_TAG"
+  else crontab -l 2>/dev/null | grep -F "unattended/start.sh" | grep -vF "unattended/start.sh z790"; fi
+}
+
+other_cron_lines() {
+  crontab -l 2>/dev/null | grep -vxF -f <(my_cron_lines; echo "__none__")
+}
+
 autorestart_state() {
-  if crontab -l 2>/dev/null | grep -q "unattended/start.sh"; then echo "installed (cron)"; else echo "not installed"; fi
+  if [ -n "$(my_cron_lines)" ]; then echo "installed (cron)"; else echo "not installed"; fi
 }
 
 remove_cron() {
-  if crontab -l 2>/dev/null | grep -q "unattended/start.sh"; then
-    crontab -l 2>/dev/null | grep -v "unattended/start.sh" | crontab - && echo "autorestart removed from the crontab"
+  if [ -n "$(my_cron_lines)" ]; then
+    other_cron_lines | crontab - && echo "autorestart removed from the crontab"
   fi
 }
 
@@ -85,19 +101,20 @@ case "$ACTION" in
       if [ -n "$pg" ]; then kill -TERM -- "-$pg" 2>/dev/null; else kill -TERM "$p"; fi
       sleep 10
       if kill -0 "$p" 2>/dev/null; then [ -n "$pg" ] && kill -KILL -- "-$pg" 2>/dev/null; kill -KILL "$p" 2>/dev/null; fi
-      echo "stopped (process group ${pg:-$p}). Start again later with: bash unattended/start.sh"
+      echo "stopped (process group ${pg:-$p}). Start again later with: bash unattended/start.sh ${ROLE/vine/}"
     else
       echo "not running"
     fi
     exit 0;;
   install)
-    base="cd '$REPO' && PY='$PY' bash unattended/start.sh ${ARGS[*]+${ARGS[*]}} >> '$REPO/$LOGS/autorestart.log' 2>&1"
-    ( crontab -l 2>/dev/null | grep -v "unattended/start.sh"
+    if [ "$ROLE" = z790 ]; then rarg="z790 "; else rarg=""; fi
+    base="cd '$REPO' && PY='$PY' bash unattended/start.sh ${rarg}${ARGS[*]+${ARGS[*]}} >> '$REPO/$LOGS/autorestart.log' 2>&1"
+    ( other_cron_lines
       echo "@reboot sleep 240; $base"
       echo "*/30 * * * * $base" ) | crontab - \
       && echo "installed in your crontab (restart after a reboot, and every 30 min if it is not running and not finished):" \
-      && crontab -l | grep "unattended/start.sh" | sed 's/^/  /' \
-      && echo "(--stop removes it; or: bash unattended/start.sh --remove-autorestart)"
+      && my_cron_lines | sed 's/^/  /' \
+      && echo "(--stop removes it; or: bash unattended/start.sh ${rarg}--remove-autorestart)"
     exit 0;;
   remove)
     remove_cron
@@ -109,13 +126,13 @@ if [ -f "$STATE/ALL_DONE" ] && [ $FORCE -eq 0 ]; then
   exit 0
 fi
 [ $FORCE -eq 1 ] && rm -f "$STATE/ALL_DONE"
-if p="$(running_pid)"; then echo "already running (pid $p): bash unattended/start.sh --status"; exit 0; fi
+if p="$(running_pid)"; then echo "already running (pid $p): bash unattended/start.sh ${ROLE/vine/} --status"; exit 0; fi
 if ! "$PY" -c "import torch, sys; sys.exit(0 if torch.cuda.is_available() else 1)" 2>/dev/null; then
   echo "the python at '$PY' has no CUDA torch -- activate the training environment first (conda activate sign-env)"
   exit 1
 fi
 
-CMD=(bash unattended/run_all.sh)
+CMD=(bash "$RUNNER")
 [ ${#ARGS[@]} -gt 0 ] && CMD+=("${ARGS[@]}")
 echo "=== start $(date '+%F %T'): ${CMD[*]}" >> "$LOGS/console.out"
 SETSID=(); command -v setsid >/dev/null 2>&1 && SETSID=(setsid)

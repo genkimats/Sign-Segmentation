@@ -21,7 +21,8 @@ Written as  +.012 (95% CI: -.004 to +.028).
 
 Output: evaluation_phrase/auto_compare/vine/compare_summary.txt and compare_runs.csv
 
-    python compare_new_arms.py
+    python compare_new_arms.py                 # vine: encoder arms vs R
+    python compare_new_arms.py --plan z790     # z790: early-fusion arms vs 491-493 and the old early fusion
     python compare_new_arms.py --groups "R=multistream_bilstm-700,multistream_bilstm-701" "A1=multistream_bilstm-715"
         (ad hoc: every group minus the first)
 """
@@ -92,7 +93,10 @@ def load_group(runs):
     return got, missing
 
 
-def plan_groups():
+def plan_groups(which="vine"):
+    if which == "z790":
+        import plan_z790
+        return plan_z790.groups_for_compare()
     import plan
     groups = {c: plan.run_names(c) for c in ["R", "BH"] + [a for a in plan.all_arms() if a not in ("R", "BH")]}
     groups[plan.ALIAS_CODE] = plan.run_names(plan.ALIAS_CODE)
@@ -105,6 +109,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--groups", nargs="*", default=None,
                     help='ad hoc groups "NAME=run1,run2,..." (instead of --role); the first is the reference')
+    ap.add_argument("--plan", choices=["vine", "z790"], default="vine",
+                    help="vine: the encoder arms (unattended/plan.py); z790: the early-fusion arms (plan_z790.py)")
     ap.add_argument("--n-boot", type=int, default=10000)
     ap.add_argument("--out-dir", default=None)
     args = ap.parse_args()
@@ -119,8 +125,8 @@ def main():
         contrasts = [(n, names[0]) for n in names[1:]]
         tag = "adhoc"
     else:
-        groups, contrasts, descs = plan_groups()
-        tag = "vine"
+        groups, contrasts, descs = plan_groups(args.plan)
+        tag = args.plan
     out_dir = args.out_dir or os.path.join("evaluation_phrase", "auto_compare", tag)
     os.makedirs(out_dir, exist_ok=True)
 

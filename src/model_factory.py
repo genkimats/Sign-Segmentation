@@ -318,6 +318,12 @@ def build_model_kwargs(config, detected_hamer_dim=None, detected_dinov2_dim=None
             model_kwargs["branch_layers"] = int(config["branch_layers"])
         if int(config.get("fusion_layers", 1) or 1) > 1:
             model_kwargs["fusion_layers"] = int(config["fusion_layers"])
+        # early-fusion counterpart of the multi-stream model (shared encoder + shared branch); only passed
+        # when set, so older configs / checkpoints rebuild unchanged
+        if config.get("early_fusion"):
+            model_kwargs["early_fusion"] = True
+            if config.get("early_fusion_dim"):
+                model_kwargs["early_fusion_dim"] = int(config["early_fusion_dim"])
         if config.get("face_encoder"):
             model_kwargs["face_encoder"] = config["face_encoder"]
             if config.get("face_region_dilations"):

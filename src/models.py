@@ -2512,6 +2512,21 @@ class MultiStreamSegmenter(nn.Module):
                           projection takes the full width (body+hands 65*C + face 31*C + HaMeR 288).
                           concat fusion only; not with body_split or hamer_temporal_kernel > 1
       fusion_layers       layers of the concat fusion projection: 1 (original) or more, the same way
+
+    Early-fusion counterpart (EARLY_FUSION_MS, 2026-12-11; off = the original model):
+      early_fusion        True: the SAME architecture with every modality fused at the input. The body+hand
+                          and face keypoints go through ONE ST-GCN (2 blocks, stgcn_channels, one set of
+                          weights) on the joint graph SkeletonGraph(65 + face vertices) -- face z = 0 like
+                          every face-local 2D input --, its flattened output is concatenated with the raw
+                          HaMeR vector, and ONE shared MLP branch (Linear-LN-GELU-Dropout, early_fusion_dim)
+                          replaces the per-stream branches; fusion projection, BiLSTM, head, dropout and
+                          recipe are unchanged. The only difference to the feature-specific model is
+                          shared vs per-modality encoders and branches.
+      early_fusion_dim    width of the shared branch; None = the sum of the branch widths the streams would
+                          have (body_hands + face + HaMeR = 768), i.e. the same layer widths as the
+                          feature-specific model. 256 = about the same parameter count (size control).
+                          concat fusion, stgcn / tcn encoder, flatten pooling, no cue stream, no body_split,
+                          no HaMeR front-end options, branch_layers >= 1.
     """
     STREAM_ORDER = ("body_hands", "face", "hamer", "cues")
 
@@ -2538,7 +2553,7 @@ class MultiStreamSegmenter(nn.Module):
                  body_split=None, hand_proj_dim=64, hand_mirror_channels=(0,),
                  branch_layers=1, fusion_layers=1,
                  balance_heads=None, balance_head_hidden=None, balance_head_layers=1,
-                 balance_head_detach=False, cue_groups=None):
+                 balance_head_detach=False, cue_groups=None, early_fusion=False, early_fusion_dim=None):
         super().__init__()
         if stream_encoder not in STREAM_ENCODERS:
             raise ValueError(f"stream_encoder must be one of {STREAM_ENCODERS}, got '{stream_encoder}'.")
@@ -2602,6 +2617,44 @@ class MultiStreamSegmenter(nn.Module):
         } if fusion == "concat" else {name: d_model for name in self.STREAM_ORDER}
 
         self.branches = nn.ModuleDict()
+
+        # early fusion: one shared keypoint encoder + one shared branch, as the single stream "early"
+        self.early_fusion = bool(early_fusion)
+        if self.early_fusion:
+            bad = []
+            if fusion != "concat":
+                bad.append("fusion='concat'")
+            if "body_hands" not in self.streams:
+                bad.append("the body_hands stream")
+            if "cues" in self.streams:
+                bad.append("no cue stream")
+            if body_split or not body_stream_hands:
+                bad.append("no body_split / body_stream_hands=True")
+            if stream_encoder not in ("stgcn", "tcn") or vertex_pooling != "flatten":
+                bad.append("stream_encoder 'stgcn'/'tcn' with vertex_pooling 'flatten'")
+            if self.no_branch:
+                bad.append("branch_layers >= 1")
+            if (hamer_rep != "matrix" or hamer_mask or hamer_motion or int(hamer_temporal_kernel) > 1
+                    or hamer_encoder != "mlp"):
+                bad.append("no HaMeR front-end options")
+            if bad:
+                raise ValueError("early_fusion needs " + ", ".join(bad) + ".")
+            self.ef_streams = list(self.streams)
+            self.ef_vertices = num_vertices if "face" in self.streams else 65
+            if num_vertices < self.ef_vertices or self.ef_vertices < 65:
+                raise ValueError(f"early_fusion: num_vertices={num_vertices} does not hold the keypoints.")
+            self.ef_hamer = 0
+            if "hamer" in self.streams:
+                if hamer_dim is None:
+                    raise ValueError("hamer stream is on but hamer_dim is None -- set use_hamer_features=True.")
+                self.ef_hamer = int(hamer_dim)
+                self.hamer_dim = hamer_dim
+            self.early_stgcn = graph_encoder(in_channels, SkeletonGraph(num_vertices=self.ef_vertices).A, None)
+            ef_in = self.ef_vertices * stgcn_channels + self.ef_hamer
+            ef_dim = int(early_fusion_dim) if early_fusion_dim else int(sum(out_dims[s] for s in self.ef_streams))
+            self.branches["early"] = branch(ef_in, ef_dim)
+            out_dims["early"] = ef_dim
+            self.streams = ["early"]           # every per-stream block below is skipped
 
         # body_stream_hands=False (TAILORED_ENCODER_STUDY): the body stream reads only the 23 pose vertices
         # body_split (STRUCTURE_STUDY): pose + separate hand encoders inside the body_hands stream
@@ -2941,6 +2994,15 @@ class MultiStreamSegmenter(nn.Module):
         """Stream encoders + branches (+ per-stream auxiliary / balance heads). Returns (z, cues_in, aux_logits)."""
         B, C, T, V = x.shape
         z = {}
+        if self.early_fusion:                    # one shared encoder + branch over all modalities
+            parts = [self._graph_stream(self.early_stgcn, x[..., :self.ef_vertices])]
+            if self.ef_hamer:
+                if hamer is None:
+                    raise ValueError("hamer stream is on but forward() got no `hamer` tensor.")
+                parts.append(hamer.permute(0, 2, 1).to(parts[0].dtype))
+            z["early"] = self.branches["early"](torch.cat(parts, dim=-1))
+            self._bal_logits = {}
+            return z, cues, {}
         if "body_hands" in self.streams:
             z["body_hands"] = self.branches["body_hands"](self._graph_stream(
                 self.body_hands_stgcn, x[..., :self.n_body_vertices], getattr(self, "body_hands_pool", None)))

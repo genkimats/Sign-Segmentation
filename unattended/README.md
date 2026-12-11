@@ -124,3 +124,34 @@ bash unattended/start.sh --remove-reboot-resume
 | `triage_old_arms.py`, `compare_new_arms.py`, `signal_check.py` | analyses |
 | `train_phrase.py` (patched) | `--selection-metric`, `--queue-file`, `--keep-going`, locked queue writes |
 | `src/models.py`, `src/model_factory.py` (patched) | `cue_groups`: separate encoders inside the cue stream (C1, C2) |
+
+---
+
+# z790: early-fusion run (`unattended/plan_z790.py`, `unattended/run_z790.sh`)
+
+The new early-fusion arm is the proposed model with ONE change: every modality is fused at the input. The keypoints
+(body + hands + face) go through ONE ST-GCN on the joint graph (shared weights). Its output and the raw HaMeR vector
+go through ONE shared MLP branch. The fusion projection, BiLSTM (4 x 256 per direction), head and recipe are the
+proposed model's (`early_fusion=True` in `src/models.py`). The Moryossef et al. (2023) re-implementation is kept as
+it is.
+
+| arm | change against 491-493 (B+H+Fc, v3 face, 3 seeds) | runs |
+|---|---|---|
+| EF | early fusion, shared branch 768 wide (= the three branch widths) | 800-802 |
+| EF256 | early fusion, shared branch 256 wide (about the proposed model's size) | 803-805 |
+| EFBH | early fusion without the face (partner of MS B+H 488-490) | 806-808 |
+| X | 491-493 evaluated on the face re-extracted on z790 (no training) | 891-893 |
+
+The face re-extraction (as on vine) runs on the CPU at the same time. Missing predictions of the reference runs
+(491-496, bilstm_2023 346-357) are made by the pipeline. Results: `evaluation_phrase/auto_compare/z790/compare_summary.txt`.
+
+```bash
+git pull                                    # z790 gets the unattended/ folder and the v4 scripts
+git apply --check unattended_z790.patch && git apply unattended_z790.patch
+conda activate sign-env
+bash unattended/run_z790.sh check           # READY?
+sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
+bash unattended/start.sh z790
+bash unattended/start.sh z790 --install-autorestart
+bash unattended/start.sh z790 --status      # later
+```
