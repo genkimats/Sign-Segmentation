@@ -159,3 +159,49 @@ bash unattended/start.sh z790
 bash unattended/start.sh z790 --install-autorestart
 bash unattended/start.sh z790 --status      # later
 ```
+
+## Run 2 on vine-B660: the z790 queue + the size controls (`plan_vine2.py`, `run_vine2.sh`)
+
+z790 cannot be reached, so its queue trains on vine. Run 1 (`plan.py`) and the z790 files are not touched;
+run 2 has its own state folder (`unattended/state/vine2/`) and its own autorestart line.
+
+**Part 1, trained here** on vine's face (`face_keypoints_normalized_v4`). Reference: R 700-702 and BH 727-729
+from run 1 (same machine, same face).
+
+| arm | change against R | runs (multistream_bilstm) |
+|---|---|---|
+| EF | early fusion, shared branch 768 wide | 730-732 |
+| EF256 | early fusion, shared branch 256 wide (size control) | 733-735 |
+| EFBH | early fusion without the face (partner of BH) | 736-738 |
+| SH5 | + sign head + cascade, detached | 739-741 |
+| SH4 | + sign head + cascade | 742-744 |
+
+15 runs, ~30 GPU hours.
+
+**Part 2, evaluated only** (runs first, ~1-2 h): the size controls, trained on z790 on the final split (in git) but
+never compared. Face runs get an alias that reads vine's face, as X did (X gave exactly the z790 numbers).
+Reference: X 791-793 (491-493 weights).
+
+| group | z790 runs | evaluated as |
+|---|---|---|
+| NBX: no branch MLPs | multistream_bilstm 494-496 | multistream_bilstm 794-796 |
+| EFJX: old early fusion, BiLSTM 128 | bilstm_2023 352-354 | bilstm_2023 794-796 |
+| SZEFX: old early fusion, BiLSTM 256 (size-matched) | bilstm_2023 355-357 | bilstm_2023 797-799 |
+| MORY: Moryossef et al. (2023) | bilstm_2023 346-348 | as is |
+| SZMS: MORY with BiLSTM 256 (size-matched) | bilstm_2023 349-351 | as is |
+| MSB: feature-specific body + hands | multistream_bilstm 485-487 | as is |
+| MSBH: feature-specific B+H | multistream_bilstm 488-490 | as is |
+
+Ladder for the Moryossef gap: MORY → SZMS (BiLSTM width) → MSB (encoder, same inputs) → MSBH (+ HaMeR) → X (+ face).
+
+Results: `evaluation_phrase/auto_compare/vine2/compare_summary.txt` (first version after part 2, final after part 1).
+
+```bash
+git pull                                       # NB 494-496 and bilstm_2023 346-357 checkpoints
+git apply --check unattended_vine2.patch && git apply unattended_vine2.patch
+conda activate sign-env
+bash unattended/run_vine2.sh check             # READY?
+bash unattended/start.sh vine2
+bash unattended/start.sh vine2 --install-autorestart
+bash unattended/start.sh vine2 --status        # later
+```

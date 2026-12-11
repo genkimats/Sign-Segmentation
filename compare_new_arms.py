@@ -23,6 +23,7 @@ Output: evaluation_phrase/auto_compare/vine/compare_summary.txt and compare_runs
 
     python compare_new_arms.py                 # vine: encoder arms vs R
     python compare_new_arms.py --plan z790     # z790: early-fusion arms vs 491-493 and the old early fusion
+    python compare_new_arms.py --plan vine2    # vine run 2: z790 queue trained on vine + size controls
     python compare_new_arms.py --groups "R=multistream_bilstm-700,multistream_bilstm-701" "A1=multistream_bilstm-715"
         (ad hoc: every group minus the first)
 """
@@ -97,6 +98,9 @@ def plan_groups(which="vine"):
     if which == "z790":
         import plan_z790
         return plan_z790.groups_for_compare()
+    if which == "vine2":
+        import plan_vine2
+        return plan_vine2.groups_for_compare()
     import plan
     groups = {c: plan.run_names(c) for c in ["R", "BH"] + [a for a in plan.all_arms() if a not in ("R", "BH")]}
     groups[plan.ALIAS_CODE] = plan.run_names(plan.ALIAS_CODE)
@@ -109,8 +113,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--groups", nargs="*", default=None,
                     help='ad hoc groups "NAME=run1,run2,..." (instead of --role); the first is the reference')
-    ap.add_argument("--plan", choices=["vine", "z790"], default="vine",
-                    help="vine: the encoder arms (unattended/plan.py); z790: the early-fusion arms (plan_z790.py)")
+    ap.add_argument("--plan", choices=["vine", "z790", "vine2"], default="vine",
+                    help="vine: the encoder arms (unattended/plan.py); z790: the early-fusion arms (plan_z790.py); "
+                         "vine2: run 2 on vine, the z790 queue + the size controls (plan_vine2.py)")
     ap.add_argument("--n-boot", type=int, default=10000)
     ap.add_argument("--out-dir", default=None)
     args = ap.parse_args()

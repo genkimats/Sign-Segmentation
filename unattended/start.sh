@@ -2,9 +2,11 @@
 # Start / stop an unattended pipeline in the background.
 #   vine (default): unattended/run_all.sh   -- the encoder arms on vine-B660
 #   z790          : unattended/run_z790.sh  -- the early-fusion arms on z790 (first argument "z790")
+#   vine2         : unattended/run_vine2.sh -- run 2 on vine: the z790 queue + the size controls ("vine2")
 #
 #   conda activate sign-env
-#   bash unattended/start.sh [z790]                # start (never asks for a password)
+#   bash unattended/start.sh [z790|vine2]          # start (never asks for a password)
+#   (with vine2 / z790, give the same first argument to every command below, e.g. start.sh vine2 --status)
 #   bash unattended/start.sh --install-autorestart # recommended: cron restarts it after a reboot, and within
 #                                                  # 30 min if it ever stops before it has finished
 #   bash unattended/start.sh --status              # where is it?  (= cat unattended/state/vine/STATUS.md)
@@ -23,12 +25,14 @@ cd "$REPO" || exit 2
 ROLE=vine; RUNNER=unattended/run_all.sh
 case "${1:-}" in
   z790) ROLE=z790; RUNNER=unattended/run_z790.sh; shift;;
+  vine2) ROLE=vine2; RUNNER=unattended/run_vine2.sh; shift;;
   vine) shift;;
 esac
 STATE="unattended/state/$ROLE"
+if [ "$ROLE" = vine ]; then RARG=""; else RARG="$ROLE "; fi
 LOGS="unattended/logs/$ROLE"
 mkdir -p "$STATE" "$LOGS"
-if [ "$ROLE" = z790 ]; then CRON_TAG="unattended/start.sh z790"; else CRON_TAG="unattended/start.sh"; fi
+if [ "$ROLE" = vine ]; then CRON_TAG="unattended/start.sh"; else CRON_TAG="unattended/start.sh $ROLE"; fi
 
 ACTION=start; FORCE=0; ARGS=()
 for a in "$@"; do
@@ -69,8 +73,8 @@ suspend_state() {
 }
 
 my_cron_lines() {     # this role's lines of the crontab
-  if [ "$ROLE" = z790 ]; then crontab -l 2>/dev/null | grep -F "$CRON_TAG"
-  else crontab -l 2>/dev/null | grep -F "unattended/start.sh" | grep -vF "unattended/start.sh z790"; fi
+  if [ "$ROLE" != vine ]; then crontab -l 2>/dev/null | grep -F "$CRON_TAG "
+  else crontab -l 2>/dev/null | grep -F "unattended/start.sh" | grep -vE "unattended/start.sh (z790|vine2)"; fi
 }
 
 other_cron_lines() {
@@ -101,13 +105,13 @@ case "$ACTION" in
       if [ -n "$pg" ]; then kill -TERM -- "-$pg" 2>/dev/null; else kill -TERM "$p"; fi
       sleep 10
       if kill -0 "$p" 2>/dev/null; then [ -n "$pg" ] && kill -KILL -- "-$pg" 2>/dev/null; kill -KILL "$p" 2>/dev/null; fi
-      echo "stopped (process group ${pg:-$p}). Start again later with: bash unattended/start.sh ${ROLE/vine/}"
+      echo "stopped (process group ${pg:-$p}). Start again later with: bash unattended/start.sh ${RARG}"
     else
       echo "not running"
     fi
     exit 0;;
   install)
-    if [ "$ROLE" = z790 ]; then rarg="z790 "; else rarg=""; fi
+    if [ "$ROLE" != vine ]; then rarg="$ROLE "; else rarg=""; fi
     base="cd '$REPO' && PY='$PY' bash unattended/start.sh ${rarg}${ARGS[*]+${ARGS[*]}} >> '$REPO/$LOGS/autorestart.log' 2>&1"
     ( other_cron_lines
       echo "@reboot sleep 240; $base"
@@ -126,7 +130,7 @@ if [ -f "$STATE/ALL_DONE" ] && [ $FORCE -eq 0 ]; then
   exit 0
 fi
 [ $FORCE -eq 1 ] && rm -f "$STATE/ALL_DONE"
-if p="$(running_pid)"; then echo "already running (pid $p): bash unattended/start.sh ${ROLE/vine/} --status"; exit 0; fi
+if p="$(running_pid)"; then echo "already running (pid $p): bash unattended/start.sh ${RARG}--status"; exit 0; fi
 if ! "$PY" -c "import torch, sys; sys.exit(0 if torch.cuda.is_available() else 1)" 2>/dev/null; then
   echo "the python at '$PY' has no CUDA torch -- activate the training environment first (conda activate sign-env)"
   exit 1
@@ -143,9 +147,9 @@ if p="$(running_pid)"; then
   echo "started (pid $p, python $PY)"
   echo "  suspend    : $(suspend_state)"
   echo "  autorestart: $(autorestart_state)"
-  echo "  status : bash unattended/start.sh --status     (or cat $STATE/STATUS.md)"
+  echo "  status : bash unattended/start.sh ${RARG}--status     (or cat $STATE/STATUS.md)"
   echo "  console: tail -f $LOGS/console.out"
-  echo "  stop   : bash unattended/start.sh --stop"
+  echo "  stop   : bash unattended/start.sh ${RARG}--stop"
 else
   echo "it stopped right away -- see $LOGS/console.out:"
   tail -n 20 "$LOGS/console.out"
