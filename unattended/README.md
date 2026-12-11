@@ -140,7 +140,11 @@ it is.
 | EF | early fusion, shared branch 768 wide (= the three branch widths) | 800-802 |
 | EF256 | early fusion, shared branch 256 wide (about the proposed model's size) | 803-805 |
 | EFBH | early fusion without the face (partner of MS B+H 488-490) | 806-808 |
+| SH5 | + sign head + cascade with soft pause features, detached (old 359; best in the triage) | 809-811 |
+| SH4 | + sign head + cascade with soft pause features (old 358) | 812-814 |
 | X | 491-493 evaluated on the face re-extracted on z790 (no training) | 891-893 |
+
+SH5 and SH4 train after the three early-fusion arms (queue order EF, EF256, EFBH, SH5, SH4): 15 runs, ~30 GPU hours.
 
 The face re-extraction (as on vine) runs on the CPU at the same time. Missing predictions of the reference runs
 (491-496, bilstm_2023 346-357) are made by the pipeline. Results: `evaluation_phrase/auto_compare/z790/compare_summary.txt`.

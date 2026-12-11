@@ -52,6 +52,12 @@ def check_v3():
             "for every face arm (as it did for 491-493)")
 
 
+def check_sign_labels():
+    ok, why = P.data_ready(Z.SIGN_LABELS)
+    rec("OK" if ok else "FAIL", "data", f"sign labels {Z.SIGN_LABELS} (SH5 / SH4): {why}",
+        "" if ok else "SH5 / SH4 would be skipped")
+
+
 def check_references():
     for code, (m, ps, d) in Z.REFERENCE_GROUPS.items():
         runs = Z.run_names(code)
@@ -113,6 +119,7 @@ def main():
     check_early_fusion_code()
     F.check_data(args.no_extract_test)
     check_v3()
+    check_sign_labels()
     check_references()
     check_models()
     if args.e2e:

@@ -16,7 +16,13 @@ The Moryossef et al. (2023) re-implementation stays as it is (bilstm_2023 346-34
   EF      early fusion, shared branch width 768 (= body 256 + face 256 + HaMeR 256)  800-802
   EF256   early fusion, shared branch width 256 (about the proposed model's size)   803-805
   EFBH    early fusion without the face (B+H), width 512; partner of MS B+H 488-490 806-808
+  SH5     + sign head + cascade with soft pause features, detached (old 359)         809-811  } after the
+  SH4     + sign head + cascade with soft pause features (old 358)                   812-814  } EF arms
   X       491-493 (z790 weights) evaluated on the face re-extracted HERE (v4)        891-893 (no training)
+
+SH5 / SH4: the two arms that survived the triage of old arms (validation only, leave-one-video-out tuned
+peak + threshold: +.025 / +.022 boundary F1 over the pooled references, single seeds, old split), retrained
+on the final split with the proposed recipe and v3 face; sign targets processed_data/BIO_tags (train only).
 
 Face: the v3 face (face_keypoints_normalized_v3), so EF compares directly with 491-493 and the other
 final-split runs of z790. The v4 re-extraction (as on vine) runs on the CPU at the same time; it gives z790
@@ -60,6 +66,10 @@ REFERENCE_GROUPS = {
 }
 
 
+SIGN_LABELS = "processed_data/BIO_tags"
+SIGN_HEAD = {"sign_head": True, "sign_loss_weight": 0.5, "sign_labels_dir": SIGN_LABELS, "sign_cascade": "tempo"}
+
+
 def arm_specs():
     import queue_train_phrase as q
     ref = {**q._MS_BEST, "face_dir": FACE_V3}
@@ -70,13 +80,18 @@ def arm_specs():
                       desc="early fusion: shared ST-GCN + shared MLP branch (256, size control), B+H+Fc"),
         "EFBH": dict(phase=1, cfg={**q._MS_CUE_STUDY, "face_dir": FACE_V3, "early_fusion": True}, needs=[],
                      desc="early fusion: shared ST-GCN + shared MLP branch (512), B+H (no face)"),
+        "SH5": dict(phase=1, cfg={**ref, **SIGN_HEAD, "sign_cascade_detach": True}, needs=[FACE_V3, SIGN_LABELS],
+                    desc="proposed + sign head + cascade with soft pause features, detached (old SH5, 359)"),
+        "SH4": dict(phase=1, cfg={**ref, **SIGN_HEAD}, needs=[FACE_V3, SIGN_LABELS],
+                    desc="proposed + sign head + cascade with soft pause features (old SH4, 358)"),
     }
 
 
-PHASES = {1: ["EF", "EF256", "EFBH"]}
-SLOTS = {"EF": 800, "EF256": 803, "EFBH": 806}
+PHASES = {1: ["EF", "EF256", "EFBH", "SH5", "SH4"]}          # queued (and trained) in this order
+SLOTS = {"EF": 800, "EF256": 803, "EFBH": 806, "SH5": 809, "SH4": 812}
 CONTRASTS = [("EF", "REF"), ("EF256", "REF"), ("EF", "EF256"), ("EFBH", "MSBH"), ("EF", "SZEF"),
-             ("EF", "EFJ"), ("EF", "MORY"), ("EF", "NB"), ("EF", "EFBH"), ("REF", "MSBH"), ("X", "REF")]
+             ("EF", "EFJ"), ("EF", "MORY"), ("EF", "NB"), ("EF", "EFBH"), ("REF", "MSBH"), ("X", "REF"),
+             ("SH5", "REF"), ("SH4", "REF"), ("SH5", "SH4")]
 
 
 def all_arms(phase=None):
