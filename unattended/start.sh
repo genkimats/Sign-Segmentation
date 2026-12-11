@@ -9,7 +9,7 @@
 #   (with vine2 / z790, give the same first argument to every command below, e.g. start.sh vine2 --status)
 #   bash unattended/start.sh --install-autorestart # recommended: cron restarts it after a reboot, and within
 #                                                  # 30 min if it ever stops before it has finished
-#   bash unattended/start.sh --status              # where is it?  (= cat unattended/state/vine/STATUS.md)
+#   bash unattended/start.sh --status              # where is it? recomputed now (also refreshes STATUS.md)
 #   bash unattended/start.sh --stop                # stop everything it started, and remove the autorestart
 #   bash unattended/start.sh --remove-autorestart
 #   bash unattended/start.sh --force               # start again although it finished (ALL_DONE)
@@ -91,12 +91,66 @@ remove_cron() {
   fi
 }
 
-case "$ACTION" in
-  status)
-    if p="$(running_pid)"; then echo "running (pid $p)"; else echo "not running"; fi
+case "$ROLE" in
+  vine) PLAN=unattended/plan.py;;
+  z790) PLAN=unattended/plan_z790.py;;
+  vine2) PLAN=unattended/plan_vine2.py;;
+esac
+
+live_status() {      # recomputed now from the run folders, queue and logs; also refreshes STATUS.md
+  local out="$STATE/STATUS.md.live.$$" q="$STATE/queue.json" p
+  {
+    echo "# Unattended pipeline ($ROLE) on $(hostname) -- live status"
+    echo "computed $(date '+%F %T')"
+    [ -f "$STATE/ALL_DONE" ] && echo "**ALL DONE** $(cat "$STATE/ALL_DONE")"
+    if p="$(running_pid)"; then echo "pipeline: running (pid $p)"; else echo "pipeline: not running"; fi
     echo "suspend: $(suspend_state)"
     echo "autorestart: $(autorestart_state)"
-    [ -f "$STATE/STATUS.md" ] && cat "$STATE/STATUS.md"
+    echo
+    echo "## Now"
+    "$PY" - "$q" <<'PYEOF'
+import json, sys
+try:
+    jobs = json.load(open(sys.argv[1]))[1:]
+except Exception:
+    jobs = []
+print(f"- queue: {len(jobs)} job(s) waiting" + (f"; next {jobs[0].get('basename')}-{jobs[0].get('prefix')}" if jobs else ""))
+PYEOF
+    if [ -f "$LOGS/train.log" ]; then
+      local last
+      last="$(tail -c 200000 "$LOGS/train.log" | tr '\r' '\n' | grep -E 'Epoch|epoch|Training run|TRAIN' | tail -n 2)"
+      [ -n "$last" ] && echo "- training log ($(date -r "$LOGS/train.log" '+%F %T')):" && echo "$last" | cut -c1-220 | sed 's/^/    /'
+    fi
+    [ -f "$LOGS/pipeline.log" ] && echo "- last pipeline step: $(tail -n 1 "$LOGS/pipeline.log")"
+    echo
+    echo "## Steps"
+    for f in "$STATE"/*.done; do [ -e "$f" ] && echo "- $(basename "$f" .done): done $(cat "$f")"; done
+    if [ -s "$STATE/failed_steps.txt" ]; then echo; echo "## Failed steps"; sed 's/^/- /' "$STATE/failed_steps.txt"; fi
+    echo
+    "$PY" "$PLAN" status 2>&1
+    if [ -s "$q.failed.jsonl" ]; then
+      echo; echo "## Failed training jobs (each run is tried twice)"
+      "$PY" - "$q.failed.jsonl" <<'PYEOF'
+import json, sys
+for line in open(sys.argv[1]):
+    try:
+        r = json.loads(line)
+        print(f"- {r['time']} {r['run']}: {r['error'][:300]}")
+    except Exception:
+        pass
+PYEOF
+    fi
+    echo
+    echo "Results: evaluation_phrase/auto_compare/$ROLE/compare_summary.txt"
+    echo "Logs:    $LOGS/"
+  } > "$out" 2>&1
+  cat "$out"
+  mv "$out" "$STATE/STATUS.md"
+}
+
+case "$ACTION" in
+  status)
+    live_status
     exit 0;;
   stop)
     remove_cron
