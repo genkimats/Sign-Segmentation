@@ -205,3 +205,18 @@ bash unattended/start.sh vine2
 bash unattended/start.sh vine2 --install-autorestart
 bash unattended/start.sh vine2 --status        # later
 ```
+
+### Run 2, phase 2: three more seeds for R, EF and SH4 (added 2026-12-15)
+
+Same configs, seeds 314 / 1618 / 2718, trained on vine, interleaved by seed (a stop leaves the arms balanced):
+Rb 745-747 (= R), EFb 748-750 (= EF), SH4b 751-753 (= SH4). 9 runs, ~18 GPU hours. The compare adds 6-seed
+groups R6, EF6, SH46 (EF6 - R6, SH46 - R6; exact permutation p over 6 vs 6 seeds, smallest .002) and the new
+seeds alone as a replication (EFb - Rb, SH4b - Rb; Rb - R = seed noise).
+
+```bash
+git apply --check more_seeds.patch && git apply more_seeds.patch
+bash unattended/run_vine2.sh check           # READY? (lists Rb, EFb, SH4b)
+bash unattended/start.sh vine2 --force       # run 2 had finished; --force starts it again (done runs are kept)
+bash unattended/start.sh vine2 --install-autorestart
+bash unattended/start.sh vine2 --status
+```

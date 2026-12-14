@@ -28,6 +28,18 @@ plan_vine2.py -- second unattended run on vine-B660 (z790 cannot be reached). Tw
   MSB    multistream_bilstm-485..487  feature-specific, body + hand keypoints only       as is
   MSBH   multistream_bilstm-488..490  feature-specific B+H                               as is
 
+3. MORE SEEDS (phase 2, added 2026-12-15): R, EF and SH4 had CIs that include 0 when seeds are resampled
+   (3 seeds, permutation p >= .10). Three new seeds (314, 1618, 2718) for each, same configs, trained on vine,
+   interleaved by seed (R, EF, SH4 with seed 314, then 1618, then 2718) so a stop leaves the arms balanced.
+
+  code   = config of                                                                    runs (vine)
+  Rb     R  (proposed, 700-702)                                                         multistream_bilstm-745..747
+  EFb    EF (730-732)                                                                   748..750
+  SH4b   SH4 (742-744)                                                                  751..753
+
+   Compared as 6-seed groups R6 = R + Rb, EF6 = EF + EFb, SH46 = SH4 + SH4b (exact permutation over 6 vs 6
+   seeds: smallest p = .002), and the new seeds alone as a replication (EFb - Rb, SH4b - Rb).
+
 Moryossef gap ladder (z790 weights, same inputs at each step):
   MORY -> SZMS (BiLSTM width) -> MSB (feature-specific encoder) -> MSBH (+ HaMeR) -> X (+ face)
 
@@ -51,6 +63,7 @@ ROLE = "vine2"
 HOSTNAME = "vine-B660"
 MS, BL = "multistream_bilstm", "bilstm_2023"
 SEEDS = P.SEEDS
+SEEDS2 = (314, 1618, 2718)                            # phase 2: three more seeds
 FACE = P.FACE_V4N                                    # the v3 face re-extracted on this machine
 SIGN_LABELS = "processed_data/BIO_tags"
 SIGN_HEAD = {"sign_head": True, "sign_loss_weight": 0.5, "sign_labels_dir": SIGN_LABELS, "sign_cascade": "tempo"}
@@ -78,7 +91,7 @@ ALIAS_GROUPS = {
 def arm_specs():
     import queue_train_phrase as q
     ref = {**q._MS_BEST, "face_dir": FACE}
-    return {
+    specs = {
         "EF": dict(cfg={**ref, "early_fusion": True}, needs=[FACE],
                    desc="early fusion: shared ST-GCN (joint graph) + shared MLP branch (768), B+H+Fc"),
         "EF256": dict(cfg={**ref, "early_fusion": True, "early_fusion_dim": 256}, needs=[FACE],
@@ -90,10 +103,19 @@ def arm_specs():
         "SH4": dict(cfg={**ref, **SIGN_HEAD}, needs=[FACE, SIGN_LABELS],
                     desc="proposed + sign head + cascade with soft pause features (old SH4, 358)"),
     }
+    specs["Rb"] = dict(cfg=dict(ref), needs=[FACE],
+                       desc="proposed B+H+Fc (= R), seeds 314 / 1618 / 2718")
+    specs["EFb"] = dict(specs["EF"], desc=specs["EF"]["desc"] + ", seeds 314 / 1618 / 2718")
+    specs["SH4b"] = dict(specs["SH4"], desc=specs["SH4"]["desc"] + ", seeds 314 / 1618 / 2718")
+    return specs
 
 
-PHASES = {1: ["EF", "EF256", "EFBH", "SH5", "SH4"]}          # trained in this order
-SLOTS = {"EF": 730, "EF256": 733, "EFBH": 736, "SH5": 739, "SH4": 742}
+PHASES = {1: ["EF", "EF256", "EFBH", "SH5", "SH4"],         # trained in this order
+          2: ["Rb", "EFb", "SH4b"]}                         # interleaved by seed
+SLOTS = {"EF": 730, "EF256": 733, "EFBH": 736, "SH5": 739, "SH4": 742,
+         "Rb": 745, "EFb": 748, "SH4b": 751}
+POOLED = {"R6": ("R", "Rb", "proposed (R), 6 seeds"), "EF6": ("EF", "EFb", "early fusion (EF), 6 seeds"),
+          "SH46": ("SH4", "SH4b", "proposed + sign head (SH4), 6 seeds")}
 CONTRASTS = [
     # part 1: early fusion and sign head (all trained on vine)
     ("EF", "R"), ("EF256", "R"), ("EF", "EF256"), ("EFBH", "BH"), ("EF", "EFBH"), ("R", "BH"),
@@ -104,7 +126,13 @@ CONTRASTS = [
     ("SZMS", "MORY"), ("MSB", "SZMS"), ("MSBH", "MSB"), ("X", "MSBH"),
     # across parts (different machines: retraining noise about +-.01, see X - R)
     ("EF", "SZEFX"), ("X", "R"),
+    # phase 2: 6 seeds, and the new seeds alone (replication)
+    ("EF6", "R6"), ("SH46", "R6"), ("EFb", "Rb"), ("SH4b", "Rb"), ("Rb", "R"),
 ]
+
+
+def seeds_of(code):
+    return SEEDS2 if code in PHASES[2] else SEEDS
 
 
 def all_arms(phase=None):
@@ -120,7 +148,10 @@ def run_names(code):
     if code in ALIAS_GROUPS:
         m, _, dst, _ = ALIAS_GROUPS[code]
         return [f"{m}-{p}" for p in dst]
-    return [f"{MS}-{SLOTS[code] + i}" for i in range(len(SEEDS))]
+    if code in POOLED:
+        a, b, _ = POOLED[code]
+        return run_names(a) + run_names(b)
+    return [f"{MS}-{SLOTS[code] + i}" for i in range(len(seeds_of(code)))]
 
 
 def all_groups():
@@ -148,13 +179,23 @@ def cmd_queue(args):
         if not queue or not isinstance(queue[0], dict) or "prefixes" not in queue[0]:
             queue = [{"prefixes": {}}]
         queued = {f"{j.get('basename')}-{j.get('prefix')}" for j in queue[1:]}
-        for code in all_arms(args.phase):
+        phases = sorted(PHASES) if args.phase is None else [args.phase]
+        order = []
+        for ph in phases:
+            ready = []
+            for code in PHASES[ph]:
+                missing = [f"{p} ({why})" for p in specs[code]["needs"] for ok, why in [P.data_ready(p)] if not ok]
+                if missing:
+                    skipped.append(f"{code}: data not ready: {', '.join(missing)}")
+                else:
+                    ready.append(code)
+            if ph == 1:
+                order += [(c, i) for c in ready for i in range(len(seeds_of(c)))]
+            else:                                     # interleaved by seed: a stop leaves the arms balanced
+                order += [(c, i) for i in range(3) for c in ready]
+        for code, i in order:
             spec = specs[code]
-            missing = [f"{p} ({why})" for p in spec["needs"] for ok, why in [P.data_ready(p)] if not ok]
-            if missing:
-                skipped.append(f"{code}: data not ready: {', '.join(missing)}")
-                continue
-            for i, run in enumerate(run_names(code)):
+            for run in [run_names(code)[i]]:
                 if P.run_done(run) or run in queued:
                     continue
                 if P.foreign_run(run):
@@ -164,7 +205,7 @@ def cmd_queue(args):
                     skipped.append(f"{run}: failed {attempts[run]} times -- see the failed log")
                     continue
                 prefix = SLOTS[code] + i
-                queue.append(P.build_entry(code, spec, prefix, SEEDS[i]))
+                queue.append(P.build_entry(code, spec, prefix, seeds_of(code)[i]))
                 queue[0]["prefixes"].setdefault(MS, [])
                 if prefix not in queue[0]["prefixes"][MS]:
                     queue[0]["prefixes"][MS].append(prefix)
@@ -233,12 +274,13 @@ def _descs():
     descs = {c: s["desc"] for c, s in arm_specs().items()}
     descs.update({c: d for c, (_, _, d) in REFERENCE_GROUPS.items()})
     descs.update({c: d for c, (_, _, _, d) in ALIAS_GROUPS.items()})
+    descs.update({c: d for c, (_, _, d) in POOLED.items()})
     return descs
 
 
 def groups_for_compare():
     """{code: runs}, contrasts, descriptions -- for compare_new_arms.py --plan vine2."""
-    order = ["R", "BH"] + all_arms() + ["X", "NBX", "EFJX", "SZEFX", "MORY", "SZMS", "MSB", "MSBH"]
+    order = ["R", "BH"] + all_arms() + list(POOLED) + ["X", "NBX", "EFJX", "SZEFX", "MORY", "SZMS", "MSB", "MSBH"]
     return {c: run_names(c) for c in order}, CONTRASTS, _descs()
 
 
@@ -251,6 +293,8 @@ def cmd_status(args):
              f"{time.strftime('%Y-%m-%d %H:%M')}", "",
              "| group | what | run | state | val pred | test pred |", "|---|---|---|---|---|---|"]
     for code in groups_for_compare()[0]:
+        if code in POOLED:
+            continue
         for run in run_names(code):
             if P.run_done(run):
                 st = "done" if code in SLOTS else "ready"
@@ -301,7 +345,7 @@ def main():
     for name in ("queue", "status", "show", "make-aliases", "need-eval"):
         p = sub.add_parser(name)
         if name == "queue":
-            p.add_argument("--phase", type=int, default=1)
+            p.add_argument("--phase", type=int, default=None, help="default: every phase")
         if name == "need-eval":
             p.add_argument("--split", choices=["val", "test"], required=True)
             p.add_argument("--model", default=MS)

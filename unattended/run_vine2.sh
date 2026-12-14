@@ -133,7 +133,7 @@ evaluate_done() {
 }
 
 queue_all() {
-  "$PY" unattended/plan_vine2.py queue --phase 1 >> "$LOGS/queue.log" 2>&1
+  "$PY" unattended/plan_vine2.py queue >> "$LOGS/queue.log" 2>&1
 }
 
 # ---------------------------------------------------------------------------------------------------------
