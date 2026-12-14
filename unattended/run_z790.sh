@@ -7,21 +7,23 @@
 # Resumable like run_all.sh: finished steps leave unattended/state/z790/<step>.done, finished runs are never
 # retrained, the face re-extraction resumes per video. Nothing here uses git.
 #
-#   background (CPU): face re-extraction (as on vine) -> new face folders -> X aliases (491-493 on that face)
-#   foreground (GPU): train EF, EF256, EFBH (v3 face) -> evaluate (val + test; also the reference runs and X
-#                     if their predictions are missing) -> compare_new_arms.py --plan z790
+#   Current plan (2026-12-15): REPLICATION of EF and SH4 with the v3 face, against 491-493 (vine trained them
+#   on its own face). GPU: train EF, SH4 -> evaluate (val + test; also the reference runs whose predictions are
+#   missing) -> compare_new_arms.py --plan z790. ~12 GPU hours.
+#   --with-v4: also the face re-extraction on the CPU (as on vine) -> X aliases (491-493 on that face).
 set -u
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO" || exit 2
 exec < /dev/null                                   # nothing may ever wait for keyboard input
 
-MODE=run; NO_V4=0
+MODE=run; NO_V4=1          # replication with the v3 face: no re-extraction unless --with-v4
 for a in "$@"; do
   case "$a" in
     check) MODE=check;;
     z790) ;;
     --no-v4) NO_V4=1;;
-    *) echo "usage: bash unattended/run_z790.sh [check] [--no-v4]"; exit 2;;
+    --with-v4) NO_V4=0;;
+    *) echo "usage: bash unattended/run_z790.sh [check] [--with-v4]"; exit 2;;
   esac
 done
 
@@ -36,6 +38,7 @@ V4_WORKERS="${V4_WORKERS:-$(( NCPU > 5 ? NCPU - 4 : 1 ))}"     # the GPU needs l
 BUILD_WORKERS="${BUILD_WORKERS:-$(( NCPU / 4 > 1 ? NCPU / 4 : 1 ))}"
 
 if [ "$MODE" = "check" ]; then
+  if [ $NO_V4 -eq 0 ]; then exec "$PY" unattended/preflight_z790.py --e2e --with-v4; fi
   exec "$PY" unattended/preflight_z790.py --e2e
 fi
 
@@ -154,7 +157,8 @@ face_pipeline() {    # background: re-extraction -> new folders -> queue phase 1
 # ---------------------------------------------------------------------------------------------------------
 log "=== run_z790.sh on $(hostname) (python $PY, $NCPU CPU threads, $V4_WORKERS extraction workers)"
 write_status
-ALWAYS=1 step preflight "$PY" unattended/preflight_z790.py --no-extract-test
+if [ $NO_V4 -eq 0 ]; then V4FLAG=--with-v4; else V4FLAG=; fi
+ALWAYS=1 step preflight "$PY" unattended/preflight_z790.py --no-extract-test $V4FLAG
 
 FACE_PID=""
 if [ $NO_V4 -eq 0 ] && { [ ! -f "$STATE/v4_streams.done" ] || [ ! -f "$STATE/head_v0.done" ] || [ ! -f "$STATE/neutral_face.done" ]; }; then
@@ -166,7 +170,7 @@ if [ $NO_V4 -eq 0 ] && { [ ! -f "$STATE/v4_streams.done" ] || [ ! -f "$STATE/hea
     echo "$(date '+%F %T') v4_check (log $LOGS/v4_check.log): no face re-extraction (EF arms are not affected)" >> "$STATE/failed_steps.txt"
     log "face re-extraction check FAILED -- see $LOGS/v4_check.log; the early-fusion arms train anyway"
   fi
-else
+elif [ $NO_V4 -eq 0 ]; then
   "$PY" unattended/plan_z790.py make-aliases >> "$LOGS/queue.log" 2>&1
 fi
 
@@ -185,7 +189,7 @@ if [ -n "$FACE_PID" ] && kill -0 "$FACE_PID" 2>/dev/null; then
   log "training done; waiting for the face pipeline (pid $FACE_PID)"
   wait "$FACE_PID"
 fi
-"$PY" unattended/plan_z790.py make-aliases >> "$LOGS/queue.log" 2>&1
+[ $NO_V4 -eq 0 ] && "$PY" unattended/plan_z790.py make-aliases >> "$LOGS/queue.log" 2>&1
 evaluate_done
 ALWAYS=1 step compare "$PY" compare_new_arms.py --plan z790
 date '+%F %T' > "$STATE/ALL_DONE"

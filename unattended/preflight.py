@@ -43,7 +43,7 @@ def rec(level, area, msg, fix=""):
 
 
 # ------------------------------------------------------------------------------------------- environment
-def check_env():
+def check_env(need_mediapipe=True):
     host = socket.gethostname()
     ok = "vine" in host.lower()
     rec("OK" if ok else "WARN", "host", f"hostname {host}",
@@ -54,7 +54,9 @@ def check_env():
             m = importlib.import_module(mod)
             rec("OK", "python", f"{mod} {getattr(m, '__version__', '')}")
         except Exception as e:  # noqa: BLE001
-            rec("FAIL", "python", f"{mod} cannot be imported ({e})",
+            rec("FAIL" if (mod != "mediapipe" or need_mediapipe) else "WARN", "python",
+                f"{mod} cannot be imported ({e})" + ("" if need_mediapipe or mod != "mediapipe"
+                                                     else " -- not needed without the face re-extraction"),
                 "activate the training environment (sign-env)"
                 + ("; mediapipe is needed for the face re-extraction (pip install mediapipe)" if mod == "mediapipe" else ""))
     try:
@@ -125,7 +127,9 @@ def missing_list_path():
     return os.path.join(plan.state_dir(), "missing_files.txt")
 
 
-def check_data(skip_extract_test):
+def check_data(skip_extract_test, need_video=True):
+    """need_video=False: no face re-extraction planned -- raw videos, face_landmarker.task and the test
+    extraction are not checked (z790 replication with the v3 face)."""
     import stream_build_utils as U
     from extract_face_v4 import find_model, video_path
     splits = U.split_videos()
@@ -146,7 +150,7 @@ def check_data(skip_extract_test):
                 if not os.path.exists(p):
                     bad[key].append(v)
                     missing.append(p)
-            if video_path(v) is None:
+            if need_video and video_path(v) is None:
                 bad["raw video"].append(v)
                 missing.append(os.path.join(U.RAW_VIDEO_DIR, U.stem_of(v) + ".mp4"))
         n = len(vids)
@@ -158,6 +162,10 @@ def check_data(skip_extract_test):
         rec(lvl, "data", msg, "" if worst == 0 else
             "the loader skips those videos for EVERY arm (R included), so the arms stay comparable with each "
             "other, but not with the z790 runs; list: " + missing_list_path())
+    with open(missing_list_path(), "w") as f:
+        f.write("\n".join(sorted(set(missing))) + ("\n" if missing else ""))
+    if not need_video:
+        return
     m = find_model("face_landmarker.task")
     rec("OK" if m else "FAIL", "data", f"face_landmarker.task: {m or 'not found'}",
         "" if m else "put the MediaPipe face landmarker model in the repo root (the one used for the face "

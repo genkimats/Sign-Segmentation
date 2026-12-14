@@ -1,6 +1,12 @@
 """
 plan_z790.py -- the unattended early-fusion run on z790 (vine's plan, unattended/plan.py, is not touched).
 
+CURRENT PLAN (2026-12-15): REPLICATION of EF and SH4 on z790 with the original v3 face. vine has trained all five
+arms below on its re-extracted face (run 2, plan_vine2.py: EF - R = -.008, SH4 - R = +.013 test bF1, CIs
+include 0 with seeds resampled). Only EF and SH4 are queued here, against 491-493 on the same machine and face:
+an independent replication (other machine, other face extraction). EF256 / EFBH / SH5 stay defined but are not
+queued (PHASES). The v4 face re-extraction and X are off by default (run_z790.sh --with-v4 turns them on).
+
 Question: is the feature-specific model better than EARLY FUSION when both have the same building blocks?
 The old early-fusion arms differ from the proposed model in more than the fusion point (EF-joint / SZ-EF:
 per-joint temporal conv with an identity graph, one plain Linear projection; Moryossef et al. 2023: no
@@ -87,11 +93,13 @@ def arm_specs():
     }
 
 
-PHASES = {1: ["EF", "EF256", "EFBH", "SH5", "SH4"]}          # queued (and trained) in this order
+PHASES = {1: ["EF", "SH4"]}             # replication; EF256 / EFBH / SH5 were trained on vine (plan_vine2.py)
 SLOTS = {"EF": 800, "EF256": 803, "EFBH": 806, "SH5": 809, "SH4": 812}
-CONTRASTS = [("EF", "REF"), ("EF256", "REF"), ("EF", "EF256"), ("EFBH", "MSBH"), ("EF", "SZEF"),
-             ("EF", "EFJ"), ("EF", "MORY"), ("EF", "NB"), ("EF", "EFBH"), ("REF", "MSBH"), ("X", "REF"),
-             ("SH5", "REF"), ("SH4", "REF"), ("SH5", "SH4")]
+CONTRASTS = [("EF", "REF"), ("SH4", "REF"), ("SH4", "EF"),
+             ("EF", "SZEF"), ("EF", "EFJ"), ("EF", "MORY"), ("EF", "NB"), ("SH4", "MORY"), ("REF", "MORY"),
+             ("REF", "MSBH"), ("X", "REF"),
+             # only if they are ever trained here (not queued now)
+             ("EF256", "REF"), ("EF", "EF256"), ("EFBH", "MSBH"), ("EF", "EFBH"), ("SH5", "REF"), ("SH5", "SH4")]
 
 
 def all_arms(phase=None):
@@ -213,7 +221,8 @@ def groups_for_compare():
     """{code: runs}, contrasts, descriptions -- for compare_new_arms.py --plan z790."""
     specs = arm_specs()
     groups = {c: run_names(c) for c in ["REF"] + all_arms() + [k for k in REFERENCE_GROUPS if k != "REF"]}
-    groups[ALIAS_CODE] = run_names(ALIAS_CODE)
+    if any(P.run_done(r) for r in run_names(ALIAS_CODE)):         # X exists only with --with-v4
+        groups[ALIAS_CODE] = run_names(ALIAS_CODE)
     descs = {c: s["desc"] for c, s in specs.items()}
     descs.update({c: d for c, (_, _, d) in REFERENCE_GROUPS.items()})
     descs[ALIAS_CODE] = "491-493 (z790 weights) on the face re-extracted on z790"

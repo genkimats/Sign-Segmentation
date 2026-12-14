@@ -111,13 +111,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--e2e", action="store_true")
     ap.add_argument("--no-extract-test", action="store_true")
+    ap.add_argument("--with-v4", action="store_true",
+                    help="the face re-extraction is planned: check mediapipe, raw videos, face_landmarker.task")
     args = ap.parse_args()
     import socket
-    print(f"PREFLIGHT (early fusion) on {socket.gethostname()}\n")
-    F.check_env()
+    print(f"PREFLIGHT (z790: EF + SH4 replication{', + face re-extraction' if args.with_v4 else ''}) "
+          f"on {socket.gethostname()}\n")
+    F.check_env(need_mediapipe=args.with_v4)
     F.check_code()
     check_early_fusion_code()
-    F.check_data(args.no_extract_test)
+    F.check_data(args.no_extract_test or not args.with_v4, need_video=args.with_v4)
     check_v3()
     check_sign_labels()
     check_references()
@@ -127,7 +130,8 @@ def main():
     print("\nPLAN")
     Z.cmd_show(argparse.Namespace())
     todo = sum(1 for c in Z.all_arms() for r in Z.run_names(c) if not P.run_done(r))
-    print(f"  {todo} runs to train, ~{2 * todo} GPU hours; the face re-extraction runs on the CPU meanwhile")
+    print(f"  {todo} runs to train, ~{2 * todo} GPU hours"
+          + ("; the face re-extraction runs on the CPU meanwhile" if args.with_v4 else "; no face re-extraction"))
     fails = [r for r in F.RESULTS if r[0] == "FAIL"]
     warns = [r for r in F.RESULTS if r[0] == "WARN"]
     print()

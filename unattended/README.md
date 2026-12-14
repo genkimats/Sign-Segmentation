@@ -220,3 +220,25 @@ bash unattended/start.sh vine2 --force       # run 2 had finished; --force start
 bash unattended/start.sh vine2 --install-autorestart
 bash unattended/start.sh vine2 --status
 ```
+
+## z790, 2026-12-15: replication of EF and SH4 with the v3 face (`plan_z790.py`, `run_z790.sh`)
+
+vine trained EF and SH4 on its re-extracted face (run 2). z790 now trains only these two arms, on the original
+v3 face, against 491-493 on the same machine: an independent replication (other machine, other face extraction).
+EF 800-802, SH4 812-814 (seeds 42 / 123 / 2024), 6 runs, ~12 GPU hours. The face re-extraction and X are off
+by default (`--with-v4` turns them on), so mediapipe and the raw videos are not needed.
+
+Contrasts: EF - REF, SH4 - REF, SH4 - EF, EF - SZEF / EFJ / MORY / NB, SH4 - MORY, REF - MORY, REF - MSBH.
+Results: `evaluation_phrase/auto_compare/z790/compare_summary.txt`.
+
+```bash
+git pull
+git apply --check z790_replication.patch && git apply z790_replication.patch
+conda activate sign-env
+python -c "import torch; print(torch.__version__, torch.cuda.is_available())"   # must print True
+bash unattended/run_z790.sh check            # READY?
+sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
+bash unattended/start.sh z790
+bash unattended/start.sh z790 --install-autorestart
+bash unattended/start.sh z790 --status
+```

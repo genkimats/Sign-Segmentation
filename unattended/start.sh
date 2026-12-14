@@ -42,7 +42,7 @@ for a in "$@"; do
     --install-autorestart|--install-reboot-resume) ACTION=install;;
     --remove-autorestart|--remove-reboot-resume) ACTION=remove;;
     --force) FORCE=1;;
-    --no-triage|--no-v4) ARGS+=("$a");;
+    --no-triage|--no-v4|--with-v4) ARGS+=("$a");;
     *) echo "unknown option: $a (see the top of unattended/start.sh)"; exit 2;;
   esac
 done
