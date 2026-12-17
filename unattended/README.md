@@ -242,3 +242,18 @@ bash unattended/start.sh z790
 bash unattended/start.sh z790 --install-autorestart
 bash unattended/start.sh z790 --status
 ```
+
+## 2026-12-17: size-matched early fusion EF256 on both machines (`ef256.patch`)
+
+EF256 (shared MLP 256, 7.58M, size-matched to the proposed model) is now the main early-fusion arm.
+- vine (run 2, phase 3): 3 more seeds (314 / 1618 / 2718), EF256b 754-756. Compare: EF256_6 - R6, EF256b - Rb.
+- z790: EF256 803-805 (seeds 42 / 123 / 2024, v3 face) against 491-493. Compare: EF256 - REF, EF - EF256.
+6 runs, ~12 GPU hours; the two machines can run at the same time.
+
+```bash
+git apply --check ef256.patch && git apply ef256.patch
+# vine
+bash unattended/run_vine2.sh check && bash unattended/start.sh vine2 --force && bash unattended/start.sh vine2 --install-autorestart
+# z790
+bash unattended/run_z790.sh check && bash unattended/start.sh z790 --force && bash unattended/start.sh z790 --install-autorestart
+```

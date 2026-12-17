@@ -93,7 +93,8 @@ def arm_specs():
     }
 
 
-PHASES = {1: ["EF", "SH4"]}             # replication; EF256 / EFBH / SH5 were trained on vine (plan_vine2.py)
+PHASES = {1: ["EF", "SH4", "EF256"]}    # EF256 added 2026-12-17 (size-matched early fusion, the main early-fusion
+                                         # arm); EFBH / SH5 were trained on vine (plan_vine2.py)
 SLOTS = {"EF": 800, "EF256": 803, "EFBH": 806, "SH5": 809, "SH4": 812}
 CONTRASTS = [("EF", "REF"), ("SH4", "REF"), ("SH4", "EF"),
              ("EF", "SZEF"), ("EF", "EFJ"), ("EF", "MORY"), ("EF", "NB"), ("SH4", "MORY"), ("REF", "MORY"),

@@ -40,6 +40,11 @@ plan_vine2.py -- second unattended run on vine-B660 (z790 cannot be reached). Tw
    Compared as 6-seed groups R6 = R + Rb, EF6 = EF + EFb, SH46 = SH4 + SH4b (exact permutation over 6 vs 6
    seeds: smallest p = .002), and the new seeds alone as a replication (EFb - Rb, SH4b - Rb).
 
+4. EF256 MORE SEEDS (phase 3, added 2026-12-17): the size-matched early fusion EF256 (shared MLP 256, 7.58M) is
+   now the main early-fusion arm. Three more seeds (314, 1618, 2718), same config, against Rb:
+  EF256b = EF256 (733-735)                                                              multistream_bilstm-754..756
+   Compared as EF256_6 = EF256 + EF256b vs R6, and EF256b - Rb alone.
+
 Moryossef gap ladder (z790 weights, same inputs at each step):
   MORY -> SZMS (BiLSTM width) -> MSB (feature-specific encoder) -> MSBH (+ HaMeR) -> X (+ face)
 
@@ -107,14 +112,17 @@ def arm_specs():
                        desc="proposed B+H+Fc (= R), seeds 314 / 1618 / 2718")
     specs["EFb"] = dict(specs["EF"], desc=specs["EF"]["desc"] + ", seeds 314 / 1618 / 2718")
     specs["SH4b"] = dict(specs["SH4"], desc=specs["SH4"]["desc"] + ", seeds 314 / 1618 / 2718")
+    specs["EF256b"] = dict(specs["EF256"], desc=specs["EF256"]["desc"] + ", seeds 314 / 1618 / 2718")
     return specs
 
 
 PHASES = {1: ["EF", "EF256", "EFBH", "SH5", "SH4"],         # trained in this order
-          2: ["Rb", "EFb", "SH4b"]}                         # interleaved by seed
+          2: ["Rb", "EFb", "SH4b"],                         # interleaved by seed
+          3: ["EF256b"]}                                    # size-matched early fusion, 3 more seeds
 SLOTS = {"EF": 730, "EF256": 733, "EFBH": 736, "SH5": 739, "SH4": 742,
-         "Rb": 745, "EFb": 748, "SH4b": 751}
+         "Rb": 745, "EFb": 748, "SH4b": 751, "EF256b": 754}
 POOLED = {"R6": ("R", "Rb", "proposed (R), 6 seeds"), "EF6": ("EF", "EFb", "early fusion (EF), 6 seeds"),
+          "EF256_6": ("EF256", "EF256b", "size-matched early fusion (EF256), 6 seeds"),
           "SH46": ("SH4", "SH4b", "proposed + sign head (SH4), 6 seeds")}
 CONTRASTS = [
     # part 1: early fusion and sign head (all trained on vine)
@@ -128,11 +136,13 @@ CONTRASTS = [
     ("EF", "SZEFX"), ("X", "R"),
     # phase 2: 6 seeds, and the new seeds alone (replication)
     ("EF6", "R6"), ("SH46", "R6"), ("EFb", "Rb"), ("SH4b", "Rb"), ("Rb", "R"),
+    # phase 3: size-matched early fusion, 6 seeds
+    ("EF256_6", "R6"), ("EF256b", "Rb"), ("EF6", "EF256_6"),
 ]
 
 
 def seeds_of(code):
-    return SEEDS2 if code in PHASES[2] else SEEDS
+    return SEEDS2 if (code in PHASES[2] or code in PHASES[3]) else SEEDS
 
 
 def all_arms(phase=None):
